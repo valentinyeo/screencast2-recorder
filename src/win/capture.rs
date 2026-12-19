@@ -363,9 +363,11 @@ impl GdiFallback {
 
         let row_bytes = self.dimensions.width as usize * 4;
         for y in 0..self.dimensions.height as usize {
-            let src = self.bits.add(y * row_bytes);
-            let dst = bgra.as_mut_ptr().add(y * row_bytes);
-            unsafe { std::ptr::copy_nonoverlapping(src, dst, row_bytes) };
+            unsafe {
+                let src = self.bits.add(y * row_bytes);
+                let dst = bgra.as_mut_ptr().add(y * row_bytes);
+                std::ptr::copy_nonoverlapping(src, dst, row_bytes);
+            }
         }
         Ok(FrameStatus::NewFrame)
     }

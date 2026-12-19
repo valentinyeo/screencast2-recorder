@@ -22,7 +22,7 @@ impl Hns {
     }
 
     pub fn saturating_sub(self, other: Self) -> Self {
-        Self(self.0.saturating_sub(other.0))
+        Self(self.0.saturating_sub(other.0).max(0))
     }
 }
 
