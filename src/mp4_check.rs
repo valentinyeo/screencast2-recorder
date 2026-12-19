@@ -61,7 +61,9 @@ fn walk_boxes(data: &[u8], summary: &mut Mp4Summary, depth: usize) -> Result<(),
                 data[offset + 15],
             ]);
             if large < 16 {
-                return Err(format!("invalid 64-bit box size {large} at offset {offset}"));
+                return Err(format!(
+                    "invalid 64-bit box size {large} at offset {offset}"
+                ));
             }
             (large, 16usize)
         } else if size32 == 0 {
@@ -75,9 +77,7 @@ fn walk_boxes(data: &[u8], summary: &mut Mp4Summary, depth: usize) -> Result<(),
 
         let box_end = offset as u64 + box_size;
         if box_end > data.len() as u64 {
-            return Err(format!(
-                "box at offset {offset} extends past container end"
-            ));
+            return Err(format!("box at offset {offset} extends past container end"));
         }
         let box_end = box_end as usize;
         let payload = &data[offset + header_len..box_end];

@@ -22,9 +22,7 @@ impl ComGuard {
     pub fn init_mta() -> Result<Self, String> {
         let hr = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
         if hr == S_OK || hr == S_FALSE {
-            Ok(Self {
-                uninitialize: true,
-            })
+            Ok(Self { uninitialize: true })
         } else if hr == RPC_E_CHANGED_MODE {
             Ok(Self {
                 uninitialize: false,

@@ -1,19 +1,19 @@
 use std::path::Path;
 
 use windows::Win32::Media::MediaFoundation::{
-    IMFAttributes, IMFByteStream, IMFMediaType, IMFSample, IMFSinkWriter, MFMediaType_Audio,
-    MFMediaType_Video, MFSTARTUP_LITE, MFShutdown, MFStartup, MFTranscodeContainerType_MPEG4,
-    MFVideoFormat_H264, MFVideoFormat_RGB32, MFVideoInterlace_Progressive, MF_MT_AUDIO_AVG_BYTES_PER_SECOND,
-    MF_MT_AUDIO_BITS_PER_SAMPLE, MF_MT_AUDIO_BLOCK_ALIGNMENT, MF_MT_AUDIO_NUM_CHANNELS,
-    MF_MT_AUDIO_SAMPLES_PER_SECOND, MF_MT_AVG_BITRATE, MF_MT_DEFAULT_STRIDE, MF_MT_FRAME_RATE,
-    MF_MT_FRAME_SIZE, MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE, MF_MT_MPEG2_PROFILE,
-    MF_MT_PIXEL_ASPECT_RATIO, MF_MT_SUBTYPE, MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS,
-    MF_SINK_WRITER_DISABLE_THROTTLING, MF_SOURCE_READERF_ENDOFSTREAM, MF_SOURCE_READERF_ERROR,
+    IMFAttributes, IMFByteStream, IMFMediaType, IMFSample, IMFSinkWriter,
+    MF_MT_AUDIO_AVG_BYTES_PER_SECOND, MF_MT_AUDIO_BITS_PER_SAMPLE, MF_MT_AUDIO_BLOCK_ALIGNMENT,
+    MF_MT_AUDIO_NUM_CHANNELS, MF_MT_AUDIO_SAMPLES_PER_SECOND, MF_MT_AVG_BITRATE,
+    MF_MT_DEFAULT_STRIDE, MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE, MF_MT_INTERLACE_MODE,
+    MF_MT_MAJOR_TYPE, MF_MT_MPEG2_PROFILE, MF_MT_PIXEL_ASPECT_RATIO, MF_MT_SUBTYPE,
+    MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, MF_SINK_WRITER_DISABLE_THROTTLING,
     MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, MF_SOURCE_READER_FIRST_AUDIO_STREAM,
-    MF_SOURCE_READER_FIRST_VIDEO_STREAM, MF_TRANSCODE_CONTAINERTYPE, MF_VERSION,
-    MFAudioFormat_AAC, MFAudioFormat_PCM, MFCreateAttributes, MFCreateMediaType,
-    MFCreateMemoryBuffer, MFCreateSample, MFCreateSinkWriterFromURL, MFCreateSourceReaderFromURL,
-    eAVEncH264VProfile_Main,
+    MF_SOURCE_READER_FIRST_VIDEO_STREAM, MF_SOURCE_READERF_ENDOFSTREAM, MF_SOURCE_READERF_ERROR,
+    MF_TRANSCODE_CONTAINERTYPE, MF_VERSION, MFAudioFormat_AAC, MFAudioFormat_PCM,
+    MFCreateAttributes, MFCreateMediaType, MFCreateMemoryBuffer, MFCreateSample,
+    MFCreateSinkWriterFromURL, MFCreateSourceReaderFromURL, MFMediaType_Audio, MFMediaType_Video,
+    MFSTARTUP_LITE, MFShutdown, MFStartup, MFTranscodeContainerType_MPEG4, MFVideoFormat_H264,
+    MFVideoFormat_RGB32, MFVideoInterlace_Progressive, eAVEncH264VProfile_Main,
 };
 use windows::core::PCWSTR;
 
@@ -131,13 +131,7 @@ impl MediaSink for MfEncoder {
         for sample in samples {
             bytes.extend_from_slice(&sample.to_le_bytes());
         }
-        write_buffer(
-            writer,
-            stream,
-            &bytes,
-            timestamp_hns.0,
-            TICK_DURATION_HNS.0,
-        )?;
+        write_buffer(writer, stream, &bytes, timestamp_hns.0, TICK_DURATION_HNS.0)?;
         Ok(bytes.len())
     }
 
@@ -166,10 +160,7 @@ fn setup_writer(
         .map_err(|error| format!("MFCreateAttributes: {error}"))?;
     let attributes = attributes.ok_or_else(|| "sink attributes were not created".to_string())?;
     unsafe {
-        attributes.SetGUID(
-            &MF_TRANSCODE_CONTAINERTYPE,
-            &MFTranscodeContainerType_MPEG4,
-        )?;
+        attributes.SetGUID(&MF_TRANSCODE_CONTAINERTYPE, &MFTranscodeContainerType_MPEG4)?;
         attributes.SetUINT32(&MF_SINK_WRITER_DISABLE_THROTTLING, 1)?;
         attributes.SetUINT32(
             &MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS,
@@ -191,10 +182,8 @@ fn setup_writer(
     let video_input = video_input_type(config, dimensions)?;
     let video_stream = unsafe { writer.AddStream(&video_output) }
         .map_err(|error| format!("add video stream: {error}"))?;
-    unsafe {
-        writer.SetInputMediaType(video_stream, &video_input, None::<&IMFAttributes>)
-    }
-    .map_err(|error| format!("set video input type: {error}"))?;
+    unsafe { writer.SetInputMediaType(video_stream, &video_input, None::<&IMFAttributes>) }
+        .map_err(|error| format!("set video input type: {error}"))?;
 
     let audio_stream = if config.audio.has_any() {
         let audio_output = audio_output_type()?;
@@ -208,8 +197,7 @@ fn setup_writer(
         None
     };
 
-    unsafe { writer.BeginWriting() }
-        .map_err(|error| format!("BeginWriting: {error}"))?;
+    unsafe { writer.BeginWriting() }.map_err(|error| format!("BeginWriting: {error}"))?;
 
     Ok((writer, video_stream, audio_stream))
 }
@@ -230,10 +218,7 @@ fn video_output_type(
         media_type.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_H264)?;
         media_type.SetUINT32(&MF_MT_AVG_BITRATE, config.video_bitrate)?;
         media_type.SetUINT32(&MF_MT_MPEG2_PROFILE, eAVEncH264VProfile_Main.0 as u32)?;
-        media_type.SetUINT32(
-            &MF_MT_INTERLACE_MODE,
-            MFVideoInterlace_Progressive.0 as u32,
-        )?;
+        media_type.SetUINT32(&MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32)?;
         media_type.SetUINT64(&MF_MT_FRAME_SIZE, frame_size)?;
         media_type.SetUINT64(&MF_MT_FRAME_RATE, frame_rate)?;
         media_type.SetUINT64(&MF_MT_PIXEL_ASPECT_RATIO, (1u64 << 32) | 1)?;
@@ -252,10 +237,7 @@ fn video_input_type(
         media_type.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
         media_type.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_RGB32)?;
         media_type.SetUINT32(&MF_MT_DEFAULT_STRIDE, dimensions.width * 4)?;
-        media_type.SetUINT32(
-            &MF_MT_INTERLACE_MODE,
-            MFVideoInterlace_Progressive.0 as u32,
-        )?;
+        media_type.SetUINT32(&MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32)?;
         media_type.SetUINT64(&MF_MT_FRAME_SIZE, frame_size)?;
         media_type.SetUINT64(&MF_MT_FRAME_RATE, frame_rate)?;
         media_type.SetUINT64(&MF_MT_PIXEL_ASPECT_RATIO, (1u64 << 32) | 1)?;
@@ -366,9 +348,8 @@ fn verify_mp4_inner(
         .map_err(|error| format!("enable video processing: {error}"))?;
 
     let wide_path = to_wide_null(&path.to_string_lossy());
-    let reader =
-        unsafe { MFCreateSourceReaderFromURL(PCWSTR(wide_path.as_ptr()), &attributes) }
-            .map_err(|error| format!("MFCreateSourceReaderFromURL: {error}"))?;
+    let reader = unsafe { MFCreateSourceReaderFromURL(PCWSTR(wide_path.as_ptr()), &attributes) }
+        .map_err(|error| format!("MFCreateSourceReaderFromURL: {error}"))?;
 
     let video_type = new_media_type()?;
     unsafe {
@@ -383,10 +364,9 @@ fn verify_mp4_inner(
             .map_err(|error| format!("set RGB32 output: {error}"))?;
     }
 
-    let current_type = unsafe {
-        reader.GetCurrentMediaType(MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32)
-    }
-    .map_err(|error| format!("read video media type: {error}"))?;
+    let current_type =
+        unsafe { reader.GetCurrentMediaType(MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32) }
+            .map_err(|error| format!("read video media type: {error}"))?;
     let frame_size = unsafe { current_type.GetUINT64(&MF_MT_FRAME_SIZE) }
         .map_err(|error| format!("read frame size: {error}"))?;
     let width = (frame_size >> 32) as usize;
@@ -467,8 +447,7 @@ fn verify_mp4_inner(
                 }
             }
         }
-        unsafe { buffer.Unlock() }
-            .map_err(|error| format!("video buffer unlock: {error}"))?;
+        unsafe { buffer.Unlock() }.map_err(|error| format!("video buffer unlock: {error}"))?;
         video_frames += 1;
     }
 
@@ -540,8 +519,7 @@ fn verify_mp4_inner(
             unsafe { buffer.Lock(&mut pointer, None, Some(&mut length)) }
                 .map_err(|error| format!("audio buffer lock: {error}"))?;
             audio_samples = audio_samples.saturating_add(length / 2);
-            unsafe { buffer.Unlock() }
-                .map_err(|error| format!("audio buffer unlock: {error}"))?;
+            unsafe { buffer.Unlock() }.map_err(|error| format!("audio buffer unlock: {error}"))?;
         }
         if audio_samples == 0 {
             return Err("no audio samples could be decoded".into());

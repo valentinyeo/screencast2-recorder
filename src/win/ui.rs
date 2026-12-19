@@ -20,14 +20,14 @@ use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, BM_GETCHECK, BM_SETCHECK, BS_AUTOCHECKBOX, CB_ADDSTRING, CB_GETCURSEL,
     CB_SETCURSEL, CBS_DROPDOWNLIST, CS_HREDRAW, CS_VREDRAW, CreatePopupMenu, CreateWindowExW,
     DefWindowProcW, DestroyMenu, DestroyWindow, DispatchMessageW, GWLP_USERDATA, GetCursorPos,
-    GetMessageW, GetWindowLongPtrW, HICON, HMENU, IDC_ARROW, IDI_APPLICATION, KillTimer, LoadCursorW,
-    LoadIconW, MF_SEPARATOR, MF_STRING, MSG, PostMessageW, PostQuitMessage, RegisterClassExW,
-    SW_SHOW, SW_SHOWNORMAL, SendMessageW, SetForegroundWindow, SetTimer, SetWindowDisplayAffinity,
-    SetWindowLongPtrW, ShowWindow, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu, TranslateMessage,
-    WDA_EXCLUDEFROMCAPTURE, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP, WM_CLOSE, WM_COMMAND,
-    WM_CONTEXTMENU, WM_DESTROY, WM_HOTKEY, WM_NULL, WM_RBUTTONUP, WM_SETFONT, WM_SETTEXT,
-    WM_TIMER, WNDCLASSEXW, WS_CAPTION, WS_CHILD, WS_EX_TOPMOST, WS_MINIMIZEBOX, WS_OVERLAPPED,
-    WS_SYSMENU, WS_TABSTOP, WS_VISIBLE,
+    GetMessageW, GetWindowLongPtrW, HICON, HMENU, IDC_ARROW, IDI_APPLICATION, KillTimer,
+    LoadCursorW, LoadIconW, MF_SEPARATOR, MF_STRING, MSG, PostMessageW, PostQuitMessage,
+    RegisterClassExW, SW_SHOW, SW_SHOWNORMAL, SendMessageW, SetForegroundWindow, SetTimer,
+    SetWindowDisplayAffinity, SetWindowLongPtrW, ShowWindow, TPM_RETURNCMD, TPM_RIGHTBUTTON,
+    TrackPopupMenu, TranslateMessage, WDA_EXCLUDEFROMCAPTURE, WINDOW_EX_STYLE, WINDOW_STYLE,
+    WM_APP, WM_CLOSE, WM_COMMAND, WM_CONTEXTMENU, WM_DESTROY, WM_HOTKEY, WM_NULL, WM_RBUTTONUP,
+    WM_SETFONT, WM_SETTEXT, WM_TIMER, WNDCLASSEXW, WS_CAPTION, WS_CHILD, WS_EX_TOPMOST,
+    WS_MINIMIZEBOX, WS_OVERLAPPED, WS_SYSMENU, WS_TABSTOP, WS_VISIBLE,
 };
 use windows::core::PCWSTR;
 
@@ -36,9 +36,7 @@ use super::capture::DesktopCapturer;
 use super::display::{self, DisplayInfo};
 use super::encoder::MfEncoder;
 use crate::domain::{self, AudioConfig, CaptureConfig, Dimensions};
-use crate::pipeline::{
-    self, AudioSource, FrameSource, MediaSink, RecordingHandle,
-};
+use crate::pipeline::{self, AudioSource, FrameSource, MediaSink, RecordingHandle};
 
 const WINDOW_WIDTH: i32 = 396;
 const WINDOW_HEIGHT: i32 = 144;
@@ -80,8 +78,8 @@ pub fn run_gui() -> Result<(), String> {
     let displays = display::enumerate_displays();
     let icon = unsafe { LoadIconW(None, IDI_APPLICATION) }
         .map_err(|error| format!("LoadIconW: {error}"))?;
-    let cursor = unsafe { LoadCursorW(None, IDC_ARROW) }
-        .map_err(|error| format!("LoadCursorW: {error}"))?;
+    let cursor =
+        unsafe { LoadCursorW(None, IDC_ARROW) }.map_err(|error| format!("LoadCursorW: {error}"))?;
     let hinstance: HINSTANCE = unsafe { GetModuleHandleW(None) }
         .map_err(|error| format!("GetModuleHandleW: {error}"))?
         .into();

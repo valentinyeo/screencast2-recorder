@@ -47,7 +47,11 @@ impl ResamplerState {
         if format.channels == 0 {
             return Err("channel count must be greater than zero".into());
         }
-        Ok(Self { format, carry: None, pos: 0.0 })
+        Ok(Self {
+            format,
+            carry: None,
+            pos: 0.0,
+        })
     }
 
     pub fn process_bytes(&mut self, bytes: &[u8]) -> Vec<f32> {
@@ -124,12 +128,9 @@ fn decode_frames(bytes: &[u8], format: PcmFormat) -> Vec<[f32; 2]> {
 fn decode_sample(bytes: &[u8], format: SampleFormat) -> f32 {
     let value = match format {
         SampleFormat::F32 => f32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]),
-        SampleFormat::I16 => {
-            f32::from(i16::from_le_bytes([bytes[0], bytes[1]])) / 32_768.0
-        }
+        SampleFormat::I16 => f32::from(i16::from_le_bytes([bytes[0], bytes[1]])) / 32_768.0,
         SampleFormat::I32 => {
-            i32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]) as f32
-                / 2_147_483_648.0
+            i32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]) as f32 / 2_147_483_648.0
         }
     };
     if value.is_finite() { value } else { 0.0 }
@@ -205,7 +206,10 @@ mod tests {
     use super::*;
 
     fn f32_bytes(samples: &[f32]) -> Vec<u8> {
-        samples.iter().flat_map(|sample| sample.to_le_bytes()).collect()
+        samples
+            .iter()
+            .flat_map(|sample| sample.to_le_bytes())
+            .collect()
     }
 
     #[test]
@@ -327,7 +331,10 @@ mod tests {
         mixer.push_mic(&[1.0f32; TICK_SAMPLES]);
         let tick = mixer.pop_mixed_tick_i16(AudioConfig::MicAndSystem);
         assert_eq!(tick.len(), TICK_SAMPLES);
-        assert!(tick.iter().all(|&sample| sample > 30_000 && sample < 32_767));
+        assert!(
+            tick.iter()
+                .all(|&sample| sample > 30_000 && sample < 32_767)
+        );
 
         let mut single = AudioMixer::new();
         single.push_system(&[1.0f32; TICK_SAMPLES]);

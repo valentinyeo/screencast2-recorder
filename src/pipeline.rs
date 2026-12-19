@@ -76,7 +76,11 @@ impl SyntheticFrameSource {
         let height = self.dimensions.height as usize;
         let half = height / 2;
         for y in 0..height {
-            let (b, g, r) = if y < half { (220, 100, 30) } else { (30, 100, 220) };
+            let (b, g, r) = if y < half {
+                (220, 100, 30)
+            } else {
+                (30, 100, 220)
+            };
             let row = y * width * 4;
             for x in 0..width {
                 let index = row + x * 4;
@@ -182,8 +186,14 @@ impl AudioSource for SyntheticAudioSource {
 }
 
 enum EncoderMessage {
-    Video { bgra: Vec<u8>, timestamp_hns: Hns },
-    Audio { samples: Vec<i16>, timestamp_hns: Hns },
+    Video {
+        bgra: Vec<u8>,
+        timestamp_hns: Hns,
+    },
+    Audio {
+        samples: Vec<i16>,
+        timestamp_hns: Hns,
+    },
 }
 
 pub struct RecordingHandle {
@@ -289,7 +299,8 @@ pub fn start_recording(
     }
 
     let audio_setup = if config.audio.has_any() {
-        let source = audio_source.ok_or_else(|| "audio was enabled without an audio source".to_string())?;
+        let source =
+            audio_source.ok_or_else(|| "audio was enabled without an audio source".to_string())?;
         let system_resampler = if config.audio.has_system() {
             Some(ResamplerState::new(source.format(AudioChannel::System))?)
         } else {
@@ -443,12 +454,14 @@ fn run_encoder(
     let mut result = Ok(());
     while let Ok(message) = receiver.recv() {
         let write_result = match message {
-            EncoderMessage::Video { bgra, timestamp_hns } => {
-                sink.write_video(&bgra, timestamp_hns)
-            }
-            EncoderMessage::Audio { samples, timestamp_hns } => {
-                sink.write_audio(&samples, timestamp_hns)
-            }
+            EncoderMessage::Video {
+                bgra,
+                timestamp_hns,
+            } => sink.write_video(&bgra, timestamp_hns),
+            EncoderMessage::Audio {
+                samples,
+                timestamp_hns,
+            } => sink.write_audio(&samples, timestamp_hns),
         };
         match write_result {
             Ok(bytes) => {
@@ -562,10 +575,7 @@ fn sleep_until(next_tick: &mut Instant, interval: Duration) {
     }
 }
 
-fn join_thread(
-    name: &str,
-    result: std::thread::Result<Result<(), String>>,
-) -> Result<(), String> {
+fn join_thread(name: &str, result: std::thread::Result<Result<(), String>>) -> Result<(), String> {
     match result {
         Ok(Ok(())) => Ok(()),
         Ok(Err(error)) => Err(format!("{name} thread failed: {error}")),
@@ -639,9 +649,9 @@ mod tests {
         let sink = MemorySink {
             data: Arc::clone(&data),
         };
-        let audio_source = audio.has_any().then(|| {
-            Box::new(SyntheticAudioSource::new()) as Box<dyn AudioSource>
-        });
+        let audio_source = audio
+            .has_any()
+            .then(|| Box::new(SyntheticAudioSource::new()) as Box<dyn AudioSource>);
         let handle = start_recording(
             test_config(audio),
             Box::new(SyntheticFrameSource::new()),

@@ -120,7 +120,13 @@ fn list_displays(logger: &mut Logger) -> Result<(), String> {
         let primary = if display.primary { " (primary)" } else { "" };
         logger.info(&format!(
             "display {}: {} {}x{} at ({},{}){}",
-            display.index, display.name, display.width, display.height, display.left, display.top, primary
+            display.index,
+            display.name,
+            display.width,
+            display.height,
+            display.left,
+            display.top,
+            primary
         ));
     }
     Ok(())

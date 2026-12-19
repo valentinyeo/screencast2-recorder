@@ -1,14 +1,10 @@
 use windows::Win32::Media::Audio::{
-    AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK, IAudioCaptureClient,
-    IAudioClient, IMMDeviceEnumerator, MMDeviceEnumerator, WAVEFORMATEX, WAVEFORMATEXTENSIBLE,
-    WAVE_FORMAT_PCM, eCapture, eConsole, eRender,
+    AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK,
+    IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator, MMDeviceEnumerator, WAVE_FORMAT_PCM,
+    WAVEFORMATEX, WAVEFORMATEXTENSIBLE, eCapture, eConsole, eRender,
 };
-use windows::Win32::Media::KernelStreaming::{
-    KSDATAFORMAT_SUBTYPE_PCM, WAVE_FORMAT_EXTENSIBLE,
-};
-use windows::Win32::Media::Multimedia::{
-    KSDATAFORMAT_SUBTYPE_IEEE_FLOAT, WAVE_FORMAT_IEEE_FLOAT,
-};
+use windows::Win32::Media::KernelStreaming::{KSDATAFORMAT_SUBTYPE_PCM, WAVE_FORMAT_EXTENSIBLE};
+use windows::Win32::Media::Multimedia::{KSDATAFORMAT_SUBTYPE_IEEE_FLOAT, WAVE_FORMAT_IEEE_FLOAT};
 use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance, CoTaskMemFree};
 
 use super::ensure_thread_mta;
@@ -83,9 +79,14 @@ impl WasapiStream {
     fn open(loopback: bool) -> Result<Self, String> {
         ensure_thread_mta()?;
 
-        let enumerator: IMMDeviceEnumerator =
-            unsafe { CoCreateInstance(&MMDeviceEnumerator, None::<&windows::core::IUnknown>, CLSCTX_ALL) }
-                .map_err(|error| format!("WASAPI device enumerator: {error}"))?;
+        let enumerator: IMMDeviceEnumerator = unsafe {
+            CoCreateInstance(
+                &MMDeviceEnumerator,
+                None::<&windows::core::IUnknown>,
+                CLSCTX_ALL,
+            )
+        }
+        .map_err(|error| format!("WASAPI device enumerator: {error}"))?;
         let device = unsafe {
             enumerator.GetDefaultAudioEndpoint(if loopback { eRender } else { eCapture }, eConsole)
         }
@@ -93,8 +94,8 @@ impl WasapiStream {
         let client: IAudioClient = unsafe { device.Activate(CLSCTX_ALL, None) }
             .map_err(|error| format!("WASAPI audio client: {error}"))?;
 
-        let mix_format =
-            unsafe { client.GetMixFormat() }.map_err(|error| format!("WASAPI mix format: {error}"))?;
+        let mix_format = unsafe { client.GetMixFormat() }
+            .map_err(|error| format!("WASAPI mix format: {error}"))?;
         let parsed = unsafe { parse_mix_format(mix_format) };
         let init_result = match parsed {
             Ok((format, block_align)) => unsafe {
@@ -142,8 +143,11 @@ impl WasapiStream {
             let mut data: *mut u8 = std::ptr::null_mut();
             let mut frames = 0u32;
             let mut flags = 0u32;
-            unsafe { self.capture.GetBuffer(&mut data, &mut frames, &mut flags, None, None) }
-                .map_err(|error| format!("WASAPI get buffer: {error}"))?;
+            unsafe {
+                self.capture
+                    .GetBuffer(&mut data, &mut frames, &mut flags, None, None)
+            }
+            .map_err(|error| format!("WASAPI get buffer: {error}"))?;
 
             let byte_count = frames as usize * self.block_align;
             if (flags & AUDCLNT_BUFFERFLAGS_SILENT.0 as u32) != 0 {

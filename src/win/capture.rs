@@ -1,15 +1,11 @@
 use windows::Win32::Foundation::HMODULE;
-use windows::Win32::Graphics::Direct3D::{
-    D3D_DRIVER_TYPE_UNKNOWN, D3D_FEATURE_LEVEL_11_0,
-};
+use windows::Win32::Graphics::Direct3D::{D3D_DRIVER_TYPE_UNKNOWN, D3D_FEATURE_LEVEL_11_0};
 use windows::Win32::Graphics::Direct3D11::{
     D3D11_CPU_ACCESS_READ, D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_MAP_READ,
     D3D11_MAPPED_SUBRESOURCE, D3D11_SDK_VERSION, D3D11_TEXTURE2D_DESC, D3D11_USAGE_STAGING,
     D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext, ID3D11Texture2D,
 };
-use windows::Win32::Graphics::Dxgi::Common::{
-    DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC,
-};
+use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC};
 use windows::Win32::Graphics::Dxgi::{
     CreateDXGIFactory1, DXGI_ERROR_WAIT_TIMEOUT, DXGI_OUTDUPL_FRAME_INFO, IDXGIAdapter,
     IDXGIFactory1, IDXGIOutput1, IDXGIOutputDuplication, IDXGIResource,
@@ -20,7 +16,7 @@ use windows::Win32::Graphics::Gdi::{
     SelectObject,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CURSORINFO, CURSOR_SHOWING, DI_NORMAL, DrawIconEx, GetCursorInfo,
+    CURSOR_SHOWING, CURSORINFO, DI_NORMAL, DrawIconEx, GetCursorInfo,
 };
 
 use super::display::DisplayInfo;
@@ -192,8 +188,7 @@ impl DxgiCapturer {
             )
         }
         .map_err(|error| format!("D3D11 staging texture: {error}"))?;
-        let staging =
-            staging.ok_or_else(|| "D3D11 staging texture was not created".to_string())?;
+        let staging = staging.ok_or_else(|| "D3D11 staging texture was not created".to_string())?;
 
         Ok(Self {
             context,
@@ -346,8 +341,7 @@ impl GdiFallback {
             cbSize: std::mem::size_of::<CURSORINFO>() as u32,
             ..Default::default()
         };
-        if unsafe { GetCursorInfo(&mut cursor) }.is_ok()
-            && (cursor.flags.0 & CURSOR_SHOWING.0) != 0
+        if unsafe { GetCursorInfo(&mut cursor) }.is_ok() && (cursor.flags.0 & CURSOR_SHOWING.0) != 0
         {
             let x = cursor.ptScreenPos.x - self.display.left;
             let y = cursor.ptScreenPos.y - self.display.top;

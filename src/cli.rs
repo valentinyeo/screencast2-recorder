@@ -51,7 +51,10 @@ where
     I: IntoIterator<Item = S>,
     S: AsRef<str>,
 {
-    let args: Vec<String> = args.into_iter().map(|arg| arg.as_ref().to_string()).collect();
+    let args: Vec<String> = args
+        .into_iter()
+        .map(|arg| arg.as_ref().to_string())
+        .collect();
 
     for arg in &args {
         match arg.as_str() {
@@ -189,8 +192,14 @@ mod tests {
         assert_eq!(parse_args(["-h"]).unwrap(), CliAction::Help);
         assert_eq!(parse_args(["--version"]).unwrap(), CliAction::Version);
         assert_eq!(parse_args(["-V"]).unwrap(), CliAction::Version);
-        assert_eq!(parse_args(["--list-displays"]).unwrap(), CliAction::ListDisplays);
-        assert_eq!(parse_args(["--headless", "--help"]).unwrap(), CliAction::Help);
+        assert_eq!(
+            parse_args(["--list-displays"]).unwrap(),
+            CliAction::ListDisplays
+        );
+        assert_eq!(
+            parse_args(["--headless", "--help"]).unwrap(),
+            CliAction::Help
+        );
     }
 
     #[test]

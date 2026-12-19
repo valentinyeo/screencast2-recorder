@@ -104,10 +104,7 @@ pub enum RecorderState {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RecorderEvent {
-    Start {
-        output_path: PathBuf,
-        now_ms: u64,
-    },
+    Start { output_path: PathBuf, now_ms: u64 },
     Stop,
     CaptureError(String),
     EncoderFinalized,
@@ -120,7 +117,13 @@ impl RecorderState {
         use RecorderState as S;
 
         match (self, event) {
-            (S::Idle, E::Start { output_path, now_ms }) => Ok(S::Recording {
+            (
+                S::Idle,
+                E::Start {
+                    output_path,
+                    now_ms,
+                },
+            ) => Ok(S::Recording {
                 output_path,
                 started_ms: now_ms,
             }),
@@ -204,18 +207,35 @@ mod tests {
     fn hns_conversions() {
         assert_eq!(Hns::from_millis(20), Hns(200_000));
         assert_eq!(Hns::from_millis(20).as_millis(), 20);
-        assert_eq!(Hns::from_duration(Duration::from_millis(1_500)), Hns(15_000_000));
+        assert_eq!(
+            Hns::from_duration(Duration::from_millis(1_500)),
+            Hns(15_000_000)
+        );
         assert_eq!(Hns(20).saturating_sub(Hns(50)), Hns(0));
-        assert_eq!(Hns::from_millis(5).saturating_sub(Hns::from_millis(2)).as_millis(), 3);
+        assert_eq!(
+            Hns::from_millis(5)
+                .saturating_sub(Hns::from_millis(2))
+                .as_millis(),
+            3
+        );
     }
 
     #[test]
     fn dimensions_round_down_to_even() {
         assert_eq!(
             Dimensions::even_from(1921, 1081),
-            Some(Dimensions { width: 1920, height: 1080 })
+            Some(Dimensions {
+                width: 1920,
+                height: 1080
+            })
         );
-        assert_eq!(Dimensions::even_from(3, 3), Some(Dimensions { width: 2, height: 2 }));
+        assert_eq!(
+            Dimensions::even_from(3, 3),
+            Some(Dimensions {
+                width: 2,
+                height: 2
+            })
+        );
         assert_eq!(Dimensions::even_from(1, 720), None);
         assert_eq!(Dimensions::even_from(1280, 0), None);
     }
@@ -224,8 +244,14 @@ mod tests {
     fn audio_config_flags() {
         assert_eq!(AudioConfig::from_flags(false, false), AudioConfig::Silent);
         assert_eq!(AudioConfig::from_flags(false, true), AudioConfig::MicOnly);
-        assert_eq!(AudioConfig::from_flags(true, false), AudioConfig::SystemOnly);
-        assert_eq!(AudioConfig::from_flags(true, true), AudioConfig::MicAndSystem);
+        assert_eq!(
+            AudioConfig::from_flags(true, false),
+            AudioConfig::SystemOnly
+        );
+        assert_eq!(
+            AudioConfig::from_flags(true, true),
+            AudioConfig::MicAndSystem
+        );
 
         assert!(!AudioConfig::Silent.has_any());
         assert!(AudioConfig::MicOnly.has_mic() && !AudioConfig::MicOnly.has_system());
@@ -235,8 +261,14 @@ mod tests {
 
     #[test]
     fn bitrate_scales_with_pixels_and_fps() {
-        let hd = Dimensions { width: 1920, height: 1080 };
-        let small = Dimensions { width: 640, height: 360 };
+        let hd = Dimensions {
+            width: 1920,
+            height: 1080,
+        };
+        let small = Dimensions {
+            width: 640,
+            height: 360,
+        };
         assert!(recommended_bitrate(hd, 60) > recommended_bitrate(hd, 30));
         assert!(recommended_bitrate(hd, 30) > recommended_bitrate(small, 30));
         assert!(recommended_bitrate(small, 1) >= 500_000);
@@ -248,46 +280,85 @@ mod tests {
         let path = PathBuf::from("out.mp4");
         let idle = RecorderState::Idle;
         let recording = idle
-            .transition(RecorderEvent::Start { output_path: path.clone(), now_ms: 1_000 })
+            .transition(RecorderEvent::Start {
+                output_path: path.clone(),
+                now_ms: 1_000,
+            })
             .unwrap();
         assert_eq!(
             recording,
-            RecorderState::Recording { output_path: path.clone(), started_ms: 1_000 }
+            RecorderState::Recording {
+                output_path: path.clone(),
+                started_ms: 1_000
+            }
         );
         let stopping = recording.transition(RecorderEvent::Stop).unwrap();
         assert_eq!(stopping, RecorderState::Stopping { output_path: path });
-        assert_eq!(stopping.transition(RecorderEvent::EncoderFinalized).unwrap(), RecorderState::Idle);
+        assert_eq!(
+            stopping
+                .transition(RecorderEvent::EncoderFinalized)
+                .unwrap(),
+            RecorderState::Idle
+        );
     }
 
     #[test]
     fn recorder_error_and_reset_transitions() {
         let idle = RecorderState::Idle;
         assert!(idle.clone().transition(RecorderEvent::Stop).is_err());
-        assert!(idle.clone().transition(RecorderEvent::EncoderFinalized).is_err());
+        assert!(
+            idle.clone()
+                .transition(RecorderEvent::EncoderFinalized)
+                .is_err()
+        );
 
         let path = PathBuf::from("out.mp4");
         let recording = idle
-            .transition(RecorderEvent::Start { output_path: path.clone(), now_ms: 0 })
+            .transition(RecorderEvent::Start {
+                output_path: path.clone(),
+                now_ms: 0,
+            })
             .unwrap();
-        let failed = recording.transition(RecorderEvent::CaptureError("boom".into())).unwrap();
-        assert_eq!(failed, RecorderState::Failed { message: "boom".into() });
+        let failed = recording
+            .transition(RecorderEvent::CaptureError("boom".into()))
+            .unwrap();
+        assert_eq!(
+            failed,
+            RecorderState::Failed {
+                message: "boom".into()
+            }
+        );
         assert!(failed.clone().transition(RecorderEvent::Stop).is_err());
-        assert_eq!(failed.transition(RecorderEvent::Reset).unwrap(), RecorderState::Idle);
+        assert_eq!(
+            failed.transition(RecorderEvent::Reset).unwrap(),
+            RecorderState::Idle
+        );
 
-        let stopping = RecorderState::Recording { output_path: path, started_ms: 0 }
-            .transition(RecorderEvent::Stop)
-            .unwrap();
+        let stopping = RecorderState::Recording {
+            output_path: path,
+            started_ms: 0,
+        }
+        .transition(RecorderEvent::Stop)
+        .unwrap();
         assert!(stopping.clone().transition(RecorderEvent::Stop).is_err());
-        let failed = stopping.transition(RecorderEvent::CaptureError("encoder failed".into())).unwrap();
+        let failed = stopping
+            .transition(RecorderEvent::CaptureError("encoder failed".into()))
+            .unwrap();
         assert!(matches!(failed, RecorderState::Failed { .. }));
     }
 
     #[test]
     fn default_path_formats_utc_timestamp() {
         let path = default_output_path(0);
-        assert_eq!(path.file_name().unwrap(), "recording-1970-01-01_00-00-00.mp4");
+        assert_eq!(
+            path.file_name().unwrap(),
+            "recording-1970-01-01_00-00-00.mp4"
+        );
         let path = default_output_path(1_700_000_000);
-        assert_eq!(path.file_name().unwrap(), "recording-2023-11-14_22-13-20.mp4");
+        assert_eq!(
+            path.file_name().unwrap(),
+            "recording-2023-11-14_22-13-20.mp4"
+        );
         assert!(path.to_string_lossy().contains("Recordings"));
     }
 }
