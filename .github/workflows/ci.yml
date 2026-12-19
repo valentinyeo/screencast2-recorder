@@ -1,0 +1,228 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  formal-and-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run formal invariant checker
+        run: python3 formal/check_recorder_invariants.py
+
+      - name: Run formal checker injected-fault self-test
+        run: python3 formal/check_recorder_invariants.py --self-test-faults
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Run clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run tests
+        run: cargo test --all-targets
+
+  windows-build-and-verify:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Run clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run tests
+        run: cargo test --all-targets
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Check binary footprint (< 2 MB)
+        shell: pwsh
+        run: |
+          $exe = Get-Item "target/release/video-recorder.exe"
+          $bytes = $exe.Length
+          $kb = [math]::Round($bytes / 1024.0, 1)
+          $mb = [math]::Round($bytes / (1024.0 * 1024.0), 3)
+          Write-Host "video-recorder.exe size: $bytes bytes ($kb KB, $mb MB)"
+          if ($bytes -gt 2097152) {
+            Write-Error "Binary too large: $bytes bytes exceeds 2097152 bytes (2 MB)"
+            exit 1
+          }
+          Write-Host "OK: binary footprint is under 2 MB"
+
+      - name: Verify real Windows Media Foundation MP4 recording
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = "target/release/video-recorder.exe"
+          $cases = @(
+            @{
+              Name = "silent"
+              Args = @("--headless", "--test-pattern", "--duration", "2", "--no-system-audio", "--no-mic", "--verify", "--out", "target/e2e-silent.mp4", "--log-file", "target/e2e-silent.log")
+              Out  = "target/e2e-silent.mp4"
+              Log  = "target/e2e-silent.log"
+            },
+            @{
+              Name = "system"
+              Args = @("--headless", "--test-pattern", "--duration", "2", "--system-audio", "--no-mic", "--verify", "--out", "target/e2e-system.mp4", "--log-file", "target/e2e-system.log")
+              Out  = "target/e2e-system.mp4"
+              Log  = "target/e2e-system.log"
+            },
+            @{
+              Name = "both"
+              Args = @("--headless", "--test-pattern", "--duration", "2", "--system-audio", "--mic", "--verify", "--out", "target/e2e-both.mp4", "--log-file", "target/e2e-both.log")
+              Out  = "target/e2e-both.mp4"
+              Log  = "target/e2e-both.log"
+            }
+          )
+          foreach ($case in $cases) {
+            Write-Host "=== E2E case: $($case.Name) ==="
+            $proc = Start-Process -FilePath $exe -ArgumentList $case.Args -Wait -PassThru
+            if (Test-Path $case.Log) {
+              Write-Host "--- log: $($case.Log) ---"
+              Get-Content $case.Log | ForEach-Object { Write-Host $_ }
+            } else {
+              Write-Error "Missing log file: $($case.Log)"
+              exit 1
+            }
+            if ($proc.ExitCode -ne 0) {
+              Write-Error "E2E case $($case.Name) failed with exit code $($proc.ExitCode)"
+              Get-Content $case.Log | ForEach-Object { Write-Host $_ }
+              exit 1
+            }
+            if (-not (Test-Path $case.Out)) {
+              Write-Error "Missing MP4 output: $($case.Out)"
+              exit 1
+            }
+            $mp4 = Get-Item $case.Out
+            Write-Host "MP4 $($case.Out) length=$($mp4.Length) bytes"
+            if ($mp4.Length -le 1024) {
+              Write-Error "MP4 output too small: $($mp4.Length) bytes"
+              exit 1
+            }
+            $logText = Get-Content $case.Log -Raw
+            if ($logText -notmatch "VERIFY_OK") {
+              Write-Error "Log $($case.Log) is missing VERIFY_OK"
+              exit 1
+            }
+            Write-Host "OK: E2E case $($case.Name) produced verified MP4"
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-build-verification
+          path: |
+            target/release/video-recorder.exe
+            target/e2e-*.log
+          if-no-files-found: error
+
+  release-windows:
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    needs: [formal-and-core, windows-build-and-verify]
+    runs-on: windows-latest
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Resolve version and tag
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $tag = "${{ github.ref_name }}"
+            $version = $tag.TrimStart("v")
+          } else {
+            $version = "0.1.${{ github.run_number }}"
+            $tag = "v$version"
+          }
+          Write-Host "Resolved version=$version tag=$tag"
+          "TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Stage release artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "target/release/video-recorder.exe" "dist/video-recorder.exe" -Force
+          Compress-Archive -Path "dist/video-recorder.exe", "README.md" -DestinationPath "dist/video-recorder-windows-x64.zip" -Force
+          $exeHash = (Get-FileHash "dist/video-recorder.exe" -Algorithm SHA256).Hash.ToLower()
+          $zipHash = (Get-FileHash "dist/video-recorder-windows-x64.zip" -Algorithm SHA256).Hash.ToLower()
+          $lines = @(
+            "$exeHash  video-recorder.exe",
+            "$zipHash  video-recorder-windows-x64.zip"
+          )
+          Set-Content -Path "dist/SHA256SUMS.txt" -Value $lines -Encoding ascii
+          Write-Host "Staged artifacts for $env:TAG ($env:VERSION):"
+          Get-ChildItem dist | ForEach-Object { Write-Host "  $($_.Name) $($_.Length) bytes" }
+          Get-Content "dist/SHA256SUMS.txt" | ForEach-Object { Write-Host "  $_" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ env.TAG }}
+          path: |
+            dist/video-recorder.exe
+            dist/video-recorder-windows-x64.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = $env:TAG
+          $repo = "${{ github.repository }}"
+          $files = @(
+            "dist/video-recorder.exe",
+            "dist/video-recorder-windows-x64.zip",
+            "dist/SHA256SUMS.txt"
+          )
+          gh release view $tag --repo $repo *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Updating existing release $tag"
+            gh release upload $tag @files --clobber --repo $repo
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            Write-Host "Creating release $tag"
+            gh release create $tag @files --title "video-recorder $tag" --notes "Automated Windows release $tag" --repo $repo
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

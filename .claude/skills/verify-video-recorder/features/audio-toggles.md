@@ -1,0 +1,45 @@
+# Audio Toggles
+
+Optionally record computer audio and/or microphone audio alongside video. Both are off by default.
+
+## Sub-features
+
+- **Computer audio** checkbox in the floating bar, or `--system-audio` / `--no-system-audio` CLI flags.
+- **Microphone** checkbox, or `--mic` / `--no-mic` CLI flags.
+- Four `AudioConfig` modes in `src/domain.rs`: `Silent`, `MicOnly`, `SystemOnly`, `MicAndSystem`.
+- 48 kHz stereo mixing in 20 ms ticks (960 frames / 1920 i16 samples) with capped buffers in `src/mixer.rs`.
+- WASAPI capture in `src/win/audio.rs`; synthetic tone source with `--test-pattern`.
+- Soft-limited simultaneous mix (`tanh(system + mic)`) to avoid overflow, and AAC track only when at least one audio source is enabled.
+
+## How to get to it (user POV)
+
+1. Launch `video-recorder.exe`.
+2. In the floating control bar, check **Computer audio** and/or **Microphone** (both unchecked by default).
+3. Click **Record** or press `Ctrl+Shift+R`; stop to finalize the `.mp4` with the selected audio tracks.
+
+From the CLI/headless path:
+
+```powershell
+# Computer audio only
+.\video-recorder.exe --headless --test-pattern --duration 2 --system-audio --no-mic --verify --out target\e2e-system.mp4 --log-file target\e2e-system.log
+
+# Computer audio + microphone
+.\video-recorder.exe --headless --test-pattern --duration 2 --system-audio --mic --verify --out target\e2e-both.mp4 --log-file target\e2e-both.log
+```
+
+## Driving it with windows-latest CI / Windows 11
+
+- CI job `windows-build-and-verify` runs both cases above plus the silent case, using `Start-Process -Wait -PassThru`.
+- For each case CI checks: exit code `0`, output `.mp4` exists with `Length -gt 1024`, and the log contains `VERIFY_OK`.
+- `run_headless` in `src/main.rs` checks that `has_aac` matches `audio.has_any()`, and `verify_mp4_decode` in `src/win/encoder.rs` reports decoded audio samples.
+- On Windows 11, test with real hardware by omitting `--test-pattern`; observe the log's `audio_packets` counter and confirm the resulting MP4 has audio in a player.
+- Unit tests in `src/mixer.rs` cover tick constants, mono duplication, resampling, buffer capping, soft limiting, and mic/system isolation.
+
+## Gotchas
+
+- Both toggles start off; `AudioConfig::Silent` writes no AAC track and verification expects `has_aac == false`.
+- Later CLI flags win: `--system-audio --no-system-audio --mic --no-mic` resolves to `Silent` (`src/cli.rs` tests).
+- Audio buffers are capped at `MAX_BUFFER_SAMPLES` (11520 stereo samples, 6 ticks); oldest samples are dropped on overflow while preserving stereo pairs.
+- Mixer ticks are fixed at 1920 i16 samples with 200,000 Hns (20 ms) timestamps; silence padding fills short/empty buffers.
+- `--test-pattern` uses `SyntheticAudioSource` tones instead of WASAPI hardware, so it runs reliably on CI.
+- Never run local `cargo`/`rustc` builds on the shared VPS; verify through CI or a Windows 11 machine.
