@@ -201,6 +201,22 @@ pub struct RecordingHandle {
 }
 
 impl RecordingHandle {
+    pub fn live_stats(&self) -> RecordingStats {
+        RecordingStats {
+            elapsed_ms: self.started_at.elapsed().as_millis() as u64,
+            video_frames: self.video_frames.load(Ordering::Acquire),
+            audio_packets: self.audio_packets.load(Ordering::Acquire),
+            bytes_written: self.bytes_written.load(Ordering::Acquire),
+            dropped_frames: self.dropped_frames.load(Ordering::Acquire),
+            capture_backend: self.capture_backend,
+            hardware_encoder: self.hardware_encoder,
+        }
+    }
+
+    pub fn is_finished(&self) -> bool {
+        self.stop_flag.load(Ordering::Acquire)
+    }
+
     pub fn stop(self) -> Result<RecordingStats, String> {
         let Self {
             stop_flag,
@@ -290,8 +306,6 @@ pub fn start_recording(
     };
 
     let capture_backend = frame_source.backend_name();
-    let hardware_encoder = sink.hardware_encoder();
-    sink.open(&config, dimensions)?;
 
     let stop_flag = Arc::new(AtomicBool::new(false));
     let video_frames = Arc::new(AtomicU64::new(0));
@@ -305,12 +319,27 @@ pub fn start_recording(
     let audio_sender = audio_setup.as_ref().map(|_| sender.clone());
     drop(sender);
 
-    let encoder_thread = spawn_encoder(
+    let (encoder_thread, open_ack) = spawn_encoder(
         sink,
+        config.clone(),
+        dimensions,
         receiver,
         Arc::clone(&stop_flag),
         Arc::clone(&bytes_written),
     );
+    let hardware_encoder = match open_ack.recv() {
+        Ok(Ok(hardware)) => hardware,
+        Ok(Err(error)) => {
+            stop_flag.store(true, Ordering::Release);
+            let _ = encoder_thread.join();
+            return Err(error);
+        }
+        Err(_) => {
+            stop_flag.store(true, Ordering::Release);
+            let _ = encoder_thread.join();
+            return Err("encoder thread exited before opening the sink".into());
+        }
+    };
 
     let fps = config.fps;
     let audio_config = config.audio;
@@ -376,17 +405,34 @@ pub fn start_recording(
 
 fn spawn_encoder(
     mut sink: Box<dyn MediaSink>,
+    config: CaptureConfig,
+    dimensions: Dimensions,
     receiver: Receiver<EncoderMessage>,
     stop: Arc<AtomicBool>,
     bytes_written: Arc<AtomicU64>,
-) -> JoinHandle<Result<(), String>> {
-    thread::spawn(move || {
-        let result = run_encoder(&mut *sink, receiver, &bytes_written);
+) -> (
+    JoinHandle<Result<(), String>>,
+    Receiver<Result<bool, String>>,
+) {
+    let (ack_sender, ack_receiver) = std::sync::mpsc::channel();
+    let handle = thread::spawn(move || {
+        let result = match sink.open(&config, dimensions) {
+            Ok(()) => {
+                let hardware = sink.hardware_encoder();
+                let _ = ack_sender.send(Ok(hardware));
+                run_encoder(&mut *sink, receiver, &bytes_written)
+            }
+            Err(error) => {
+                let _ = ack_sender.send(Err(error.clone()));
+                Err(error)
+            }
+        };
         if result.is_err() {
             stop.store(true, Ordering::Release);
         }
         result
-    })
+    });
+    (handle, ack_receiver)
 }
 
 fn run_encoder(
