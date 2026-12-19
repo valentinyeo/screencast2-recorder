@@ -183,7 +183,7 @@ unsafe fn parse_mix_format(mix_format: *const WAVEFORMATEX) -> Result<(PcmFormat
     let block_align = base.nBlockAlign as usize;
     let bits = base.wBitsPerSample;
 
-    let sample_format = if tag == WAVE_FORMAT_EXTENSIBLE {
+    let sample_format = if u32::from(tag) == WAVE_FORMAT_EXTENSIBLE {
         let extended = unsafe { *mix_format.cast::<WAVEFORMATEXTENSIBLE>() };
         let sub_format = extended.SubFormat;
         if sub_format == KSDATAFORMAT_SUBTYPE_IEEE_FLOAT {
@@ -197,9 +197,9 @@ unsafe fn parse_mix_format(mix_format: *const WAVEFORMATEX) -> Result<(PcmFormat
         } else {
             return Err("unsupported extensible WASAPI format".into());
         }
-    } else if tag == WAVE_FORMAT_IEEE_FLOAT {
+    } else if u32::from(tag) == WAVE_FORMAT_IEEE_FLOAT {
         SampleFormat::F32
-    } else if tag == WAVE_FORMAT_PCM {
+    } else if u32::from(tag) == WAVE_FORMAT_PCM {
         match bits {
             16 => SampleFormat::I16,
             32 => SampleFormat::I32,

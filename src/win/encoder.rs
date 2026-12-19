@@ -159,13 +159,17 @@ fn setup_writer(
     unsafe { MFCreateAttributes(&mut attributes, 4) }
         .map_err(|error| format!("MFCreateAttributes: {error}"))?;
     let attributes = attributes.ok_or_else(|| "sink attributes were not created".to_string())?;
+    let hardware_transforms = if hardware { 1 } else { 0 };
     unsafe {
-        attributes.SetGUID(&MF_TRANSCODE_CONTAINERTYPE, &MFTranscodeContainerType_MPEG4)?;
-        attributes.SetUINT32(&MF_SINK_WRITER_DISABLE_THROTTLING, 1)?;
-        attributes.SetUINT32(
-            &MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS,
-            if hardware { 1 } else { 0 },
-        )?;
+        attributes
+            .SetGUID(&MF_TRANSCODE_CONTAINERTYPE, &MFTranscodeContainerType_MPEG4)
+            .map_err(|error| format!("sink writer attributes: {error}"))?;
+        attributes
+            .SetUINT32(&MF_SINK_WRITER_DISABLE_THROTTLING, 1)
+            .map_err(|error| format!("sink writer attributes: {error}"))?;
+        attributes
+            .SetUINT32(&MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, hardware_transforms)
+            .map_err(|error| format!("sink writer attributes: {error}"))?;
     }
 
     let wide_path = to_wide_null(&config.output_path.to_string_lossy());
@@ -178,16 +182,20 @@ fn setup_writer(
     }
     .map_err(|error| format!("MFCreateSinkWriterFromURL: {error}"))?;
 
-    let video_output = video_output_type(config, dimensions)?;
-    let video_input = video_input_type(config, dimensions)?;
+    let video_output = video_output_type(config, dimensions)
+        .map_err(|error| format!("video output media type: {error}"))?;
+    let video_input = video_input_type(config, dimensions)
+        .map_err(|error| format!("video input media type: {error}"))?;
     let video_stream = unsafe { writer.AddStream(&video_output) }
         .map_err(|error| format!("add video stream: {error}"))?;
     unsafe { writer.SetInputMediaType(video_stream, &video_input, None::<&IMFAttributes>) }
         .map_err(|error| format!("set video input type: {error}"))?;
 
     let audio_stream = if config.audio.has_any() {
-        let audio_output = audio_output_type()?;
-        let audio_input = audio_input_type()?;
+        let audio_output = audio_output_type()
+            .map_err(|error| format!("audio output media type: {error}"))?;
+        let audio_input = audio_input_type()
+            .map_err(|error| format!("audio input media type: {error}"))?;
         let stream = unsafe { writer.AddStream(&audio_output) }
             .map_err(|error| format!("add audio stream: {error}"))?;
         unsafe { writer.SetInputMediaType(stream, &audio_input, None::<&IMFAttributes>) }
@@ -202,14 +210,14 @@ fn setup_writer(
     Ok((writer, video_stream, audio_stream))
 }
 
-fn new_media_type() -> Result<IMFMediaType, String> {
-    unsafe { MFCreateMediaType() }.map_err(|error| format!("MFCreateMediaType: {error}"))
+fn new_media_type() -> windows::core::Result<IMFMediaType> {
+    unsafe { MFCreateMediaType() }
 }
 
 fn video_output_type(
     config: &CaptureConfig,
     dimensions: Dimensions,
-) -> Result<IMFMediaType, String> {
+) -> windows::core::Result<IMFMediaType> {
     let media_type = new_media_type()?;
     let frame_size = (u64::from(dimensions.width) << 32) | u64::from(dimensions.height);
     let frame_rate = (u64::from(config.fps) << 32) | 1;
@@ -229,7 +237,7 @@ fn video_output_type(
 fn video_input_type(
     config: &CaptureConfig,
     dimensions: Dimensions,
-) -> Result<IMFMediaType, String> {
+) -> windows::core::Result<IMFMediaType> {
     let media_type = new_media_type()?;
     let frame_size = (u64::from(dimensions.width) << 32) | u64::from(dimensions.height);
     let frame_rate = (u64::from(config.fps) << 32) | 1;
@@ -245,7 +253,7 @@ fn video_input_type(
     Ok(media_type)
 }
 
-fn audio_output_type() -> Result<IMFMediaType, String> {
+fn audio_output_type() -> windows::core::Result<IMFMediaType> {
     let media_type = new_media_type()?;
     unsafe {
         media_type.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio)?;
@@ -258,7 +266,7 @@ fn audio_output_type() -> Result<IMFMediaType, String> {
     Ok(media_type)
 }
 
-fn audio_input_type() -> Result<IMFMediaType, String> {
+fn audio_input_type() -> windows::core::Result<IMFMediaType> {
     let media_type = new_media_type()?;
     unsafe {
         media_type.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio)?;
@@ -351,10 +359,14 @@ fn verify_mp4_inner(
     let reader = unsafe { MFCreateSourceReaderFromURL(PCWSTR(wide_path.as_ptr()), &attributes) }
         .map_err(|error| format!("MFCreateSourceReaderFromURL: {error}"))?;
 
-    let video_type = new_media_type()?;
+    let video_type = new_media_type().map_err(|error| format!("video media type: {error}"))?;
     unsafe {
-        video_type.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
-        video_type.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_RGB32)?;
+        video_type
+            .SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)
+            .map_err(|error| format!("video media type: {error}"))?;
+        video_type
+            .SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_RGB32)
+            .map_err(|error| format!("video media type: {error}"))?;
         reader
             .SetCurrentMediaType(
                 MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32,
@@ -471,10 +483,14 @@ fn verify_mp4_inner(
 
     let mut audio_samples = 0u32;
     if expect_audio {
-        let audio_type = new_media_type()?;
+        let audio_type = new_media_type().map_err(|error| format!("audio media type: {error}"))?;
         unsafe {
-            audio_type.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio)?;
-            audio_type.SetGUID(&MF_MT_SUBTYPE, &MFAudioFormat_PCM)?;
+            audio_type
+                .SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio)
+                .map_err(|error| format!("audio media type: {error}"))?;
+            audio_type
+                .SetGUID(&MF_MT_SUBTYPE, &MFAudioFormat_PCM)
+                .map_err(|error| format!("audio media type: {error}"))?;
             reader
                 .SetCurrentMediaType(
                     MF_SOURCE_READER_FIRST_AUDIO_STREAM.0 as u32,

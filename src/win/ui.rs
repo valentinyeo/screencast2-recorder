@@ -3,7 +3,7 @@ use std::mem::size_of;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use windows::Win32::Foundation::{BOOL, HINSTANCE, HWND, LPARAM, LRESULT, POINT, WPARAM};
+use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_USE_IMMERSIVE_DARK_MODE, DwmSetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{
     COLOR_BTNFACE, DEFAULT_GUI_FONT, GetStockObject, GetSysColorBrush, HGDIOBJ, UpdateWindow,
@@ -29,7 +29,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_SETFONT, WM_SETTEXT, WM_TIMER, WNDCLASSEXW, WS_CAPTION, WS_CHILD, WS_EX_TOPMOST,
     WS_MINIMIZEBOX, WS_OVERLAPPED, WS_SYSMENU, WS_TABSTOP, WS_VISIBLE,
 };
-use windows::core::PCWSTR;
+use windows::core::{BOOL, PCWSTR};
 
 use super::audio::WasapiAudioSource;
 use super::capture::DesktopCapturer;
@@ -50,6 +50,7 @@ const ID_RECORD: usize = 1002;
 const ID_SYSTEM: usize = 1003;
 const ID_MIC: usize = 1004;
 const ID_FOLDER: usize = 1005;
+const ID_STATUS: usize = 1006;
 const MENU_TOGGLE: u32 = 2001;
 const MENU_OPEN_FOLDER: u32 = 2002;
 const MENU_SHOW: u32 = 2003;

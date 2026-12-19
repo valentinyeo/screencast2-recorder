@@ -248,10 +248,10 @@ impl RecordingHandle {
         if let Err(error) = join_thread("video", video_thread.join()) {
             errors.push(error);
         }
-        if let Some(handle) = audio_thread {
-            if let Err(error) = join_thread("audio", handle.join()) {
-                errors.push(error);
-            }
+        if let Some(handle) = audio_thread
+            && let Err(error) = join_thread("audio", handle.join())
+        {
+            errors.push(error);
         }
         if let Err(error) = join_thread("encoder", encoder_thread.join()) {
             errors.push(error);
@@ -278,7 +278,7 @@ pub fn start_recording(
     config: CaptureConfig,
     frame_source: Box<dyn FrameSource>,
     audio_source: Option<Box<dyn AudioSource>>,
-    mut sink: Box<dyn MediaSink>,
+    sink: Box<dyn MediaSink>,
 ) -> Result<RecordingHandle, String> {
     if config.fps == 0 {
         return Err("frames per second must be greater than zero".into());
@@ -414,6 +414,11 @@ pub fn start_recording(
     })
 }
 
+type EncoderHandles = (
+    JoinHandle<Result<(), String>>,
+    Receiver<Result<bool, String>>,
+);
+
 fn spawn_encoder(
     mut sink: Box<dyn MediaSink>,
     config: CaptureConfig,
@@ -421,10 +426,7 @@ fn spawn_encoder(
     receiver: Receiver<EncoderMessage>,
     stop: Arc<AtomicBool>,
     bytes_written: Arc<AtomicU64>,
-) -> (
-    JoinHandle<Result<(), String>>,
-    Receiver<Result<bool, String>>,
-) {
+) -> EncoderHandles {
     let (ack_sender, ack_receiver) = std::sync::mpsc::channel();
     let handle = thread::spawn(move || {
         let result = match sink.open(&config, dimensions) {

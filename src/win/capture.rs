@@ -18,6 +18,7 @@ use windows::Win32::Graphics::Gdi::{
 use windows::Win32::UI::WindowsAndMessaging::{
     CURSOR_SHOWING, CURSORINFO, DI_NORMAL, DrawIconEx, GetCursorInfo,
 };
+use windows::core::Interface;
 
 use super::display::DisplayInfo;
 use super::ensure_thread_mta;
@@ -350,7 +351,7 @@ impl GdiFallback {
                     self.memory_dc,
                     x,
                     y,
-                    cursor.hCursor,
+                    cursor.hCursor.into(),
                     0,
                     0,
                     0,
