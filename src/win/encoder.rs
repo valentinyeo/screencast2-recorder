@@ -168,7 +168,10 @@ fn setup_writer(
             .SetUINT32(&MF_SINK_WRITER_DISABLE_THROTTLING, 1)
             .map_err(|error| format!("sink writer attributes: {error}"))?;
         attributes
-            .SetUINT32(&MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, hardware_transforms)
+            .SetUINT32(
+                &MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS,
+                hardware_transforms,
+            )
             .map_err(|error| format!("sink writer attributes: {error}"))?;
     }
 
@@ -192,10 +195,10 @@ fn setup_writer(
         .map_err(|error| format!("set video input type: {error}"))?;
 
     let audio_stream = if config.audio.has_any() {
-        let audio_output = audio_output_type()
-            .map_err(|error| format!("audio output media type: {error}"))?;
-        let audio_input = audio_input_type()
-            .map_err(|error| format!("audio input media type: {error}"))?;
+        let audio_output =
+            audio_output_type().map_err(|error| format!("audio output media type: {error}"))?;
+        let audio_input =
+            audio_input_type().map_err(|error| format!("audio input media type: {error}"))?;
         let stream = unsafe { writer.AddStream(&audio_output) }
             .map_err(|error| format!("add audio stream: {error}"))?;
         unsafe { writer.SetInputMediaType(stream, &audio_input, None::<&IMFAttributes>) }
