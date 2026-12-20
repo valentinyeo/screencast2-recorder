@@ -597,7 +597,7 @@ unsafe extern "system" fn wnd_proc(
 ) -> LRESULT {
     match msg {
         WM_COMMAND => {
-            let id = (wparam.0 & 0xFFFF) as usize;
+            let id = wparam.0 & 0xFFFF;
             let state = state_ptr(hwnd);
             if !state.is_null() {
                 match id {
@@ -656,7 +656,7 @@ unsafe extern "system" fn wnd_proc(
                     let _ = active.handle.stop();
                 }
                 let _ = unsafe { KillTimer(Some(hwnd), TIMER_ID) };
-                remove_tray_icon(&mut *state);
+                remove_tray_icon(&mut state);
                 if state.hotkey_registered {
                     let _ = unsafe { UnregisterHotKey(Some(hwnd), HOTKEY_ID) };
                 }

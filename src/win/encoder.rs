@@ -72,11 +72,11 @@ impl Drop for MfEncoder {
 
 impl MediaSink for MfEncoder {
     fn open(&mut self, config: &CaptureConfig, dimensions: Dimensions) -> Result<(), String> {
-        if let Some(parent) = config.output_path.parent() {
-            if !parent.as_os_str().is_empty() {
-                std::fs::create_dir_all(parent)
-                    .map_err(|error| format!("create output folder: {error}"))?;
-            }
+        if let Some(parent) = config.output_path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            std::fs::create_dir_all(parent)
+                .map_err(|error| format!("create output folder: {error}"))?;
         }
 
         let com = ComGuard::init_mta()?;
