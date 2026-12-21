@@ -204,7 +204,7 @@ pub const HOTKEY_SPECS: &[HotkeySpec] = &[
         vk: VK_D,
         label: "Ctrl+Alt+D",
         action: HotkeyAction::Screenshot {
-            kind: ScreenshotKind::Region,
+            kind: ScreenshotKind::WorkArea,
             delivery: DeliveryMode::UploadToScreencast2,
         },
     },
@@ -216,7 +216,7 @@ pub const HOTKEY_SPECS: &[HotkeySpec] = &[
         vk: VK_A,
         label: "Ctrl+Alt+A",
         action: HotkeyAction::Screenshot {
-            kind: ScreenshotKind::ActiveWindow,
+            kind: ScreenshotKind::Region,
             delivery: DeliveryMode::UploadToScreencast2,
         },
     },
@@ -228,7 +228,7 @@ pub const HOTKEY_SPECS: &[HotkeySpec] = &[
         vk: VK_W,
         label: "Ctrl+Alt+W",
         action: HotkeyAction::Screenshot {
-            kind: ScreenshotKind::WorkArea,
+            kind: ScreenshotKind::ActiveWindow,
             delivery: DeliveryMode::UploadToScreencast2,
         },
     },
@@ -276,7 +276,7 @@ pub const HOTKEY_SPECS: &[HotkeySpec] = &[
         vk: VK_D,
         label: "Ctrl+Shift+Alt+D",
         action: HotkeyAction::Screenshot {
-            kind: ScreenshotKind::Region,
+            kind: ScreenshotKind::WorkArea,
             delivery: DeliveryMode::LocalOnly,
         },
     },
@@ -288,7 +288,7 @@ pub const HOTKEY_SPECS: &[HotkeySpec] = &[
         vk: VK_A,
         label: "Ctrl+Shift+Alt+A",
         action: HotkeyAction::Screenshot {
-            kind: ScreenshotKind::ActiveWindow,
+            kind: ScreenshotKind::Region,
             delivery: DeliveryMode::LocalOnly,
         },
     },
@@ -300,7 +300,7 @@ pub const HOTKEY_SPECS: &[HotkeySpec] = &[
         vk: VK_W,
         label: "Ctrl+Shift+Alt+W",
         action: HotkeyAction::Screenshot {
-            kind: ScreenshotKind::WorkArea,
+            kind: ScreenshotKind::ActiveWindow,
             delivery: DeliveryMode::LocalOnly,
         },
     },
