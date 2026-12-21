@@ -138,6 +138,39 @@ jobs:
             Write-Host "OK: E2E case $($case.Name) produced verified MP4"
           }
 
+      - name: Verify Windows WIC PNG screenshot encoding
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $proc = Start-Process -FilePath "target/release/video-recorder.exe" -ArgumentList @("--verify-png", "target/e2e-shot.png", "--log-file", "target/e2e-shot.log") -Wait -PassThru
+          if (Test-Path "target/e2e-shot.log") {
+            Write-Host "--- log: target/e2e-shot.log ---"
+            Get-Content "target/e2e-shot.log" | ForEach-Object { Write-Host $_ }
+          } else {
+            Write-Error "Missing log file: target/e2e-shot.log"
+            exit 1
+          }
+          if ($proc.ExitCode -ne 0) {
+            Write-Error "PNG verify failed with exit code $($proc.ExitCode)"
+            exit 1
+          }
+          if (-not (Test-Path "target/e2e-shot.png")) {
+            Write-Error "Missing PNG output: target/e2e-shot.png"
+            exit 1
+          }
+          $png = Get-Item "target/e2e-shot.png"
+          Write-Host "PNG target/e2e-shot.png length=$($png.Length) bytes"
+          if ($png.Length -le 256) {
+            Write-Error "PNG output too small: $($png.Length) bytes"
+            exit 1
+          }
+          $logText = Get-Content "target/e2e-shot.log" -Raw
+          if ($logText -notmatch "VERIFY_PNG_OK") {
+            Write-Error "Log target/e2e-shot.log is missing VERIFY_PNG_OK"
+            exit 1
+          }
+          Write-Host "OK: WIC PNG screenshot encoding verified"
+
       - uses: actions/upload-artifact@v4
         with:
           name: windows-build-verification
