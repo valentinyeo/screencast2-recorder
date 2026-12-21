@@ -3,10 +3,12 @@
 #![allow(dead_code)]
 
 mod cli;
+mod config;
 mod domain;
 mod mixer;
 mod mp4_check;
 mod pipeline;
+mod upload_proto;
 #[cfg(windows)]
 mod win;
 
