@@ -21,7 +21,7 @@ Capture all four Screencast2 screenshot modes through WIC PNG encoding, and deli
 
 1. Launch `video-recorder.exe`; left-click the tray icon to toggle the floating bar, or right-click for the full Screencast2 menu.
 2. Pick a screenshot entry from the menu or press one of the screenshot hotkeys:
-   - `Ctrl+Alt+S` Full screen upload, `Ctrl+Alt+D` Region upload, `Ctrl+Alt+A` Active window upload, `Ctrl+Alt+W` Work area (no taskbar) upload.
+   - `Ctrl+Alt+S` Full screen upload, `Ctrl+Alt+D` Screen without taskbar (work area) upload, `Ctrl+Alt+A` Region (drag selection) upload, `Ctrl+Alt+W` Active window upload.
    - `Ctrl+Shift+Alt+S/D/A/W` do the same four modes privately to disk + clipboard, never uploaded.
 3. For Screencast2 uploads, confirm `%LOCALAPPDATA%\screencast2-go\config.toml` contains `upload_secret = "sc2_live_..."` under `[cloudflare]`; otherwise the status line reports `Upload failed: upload_secret is not configured in Settings (config.toml)`.
 4. Use the tray menu's **Open Screenshots Folder**, **Open Recordings Folder**, **Screencast2 Admin**, and **Settings (config.toml)** items to inspect results and settings.
@@ -52,7 +52,6 @@ Get-Item target\e2e-shot.png | Select-Object Length
 
 ## Gotchas
 
-- The tray menu labels for `Ctrl+Alt+D/A/W` (`No Taskbar`, `Region`, `Window`) are inconsistent with the registered `HOTKEY_SPECS` actions in `src/domain.rs` (`D` = Region, `A` = Active window, `W` = Work area). Trust the hotkey action table in `src/domain.rs` for what actually fires.
 - `UploadToScreencast2` requires a non-empty, non-placeholder `upload_secret`; `PLACEHOLDER_SECRET` (`sc2_live_YOUR_SECRET_HERE`) counts as unconfigured.
 - Saving config from the GUI preserves unknown keys and sections in `config.toml` so the existing Screencast2 Go settings survive (`collect_unknown_entries` in `src/config.rs`).
 - A failed screenshot upload leaves no local copy because the temp PNG is removed after the attempt; a failed video upload keeps the `.mp4` and names it in the status line.

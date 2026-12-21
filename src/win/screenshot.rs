@@ -12,8 +12,8 @@ use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BeginPaint, BitBlt, CAPTUREBLT, CreateCompatibleDC,
     CreateDIBSection, CreateSolidBrush, DIB_RGB_COLORS, DeleteDC, DeleteObject, EndPaint, FillRect,
     GetDC, GetMonitorInfoW, HBITMAP, HBRUSH, HDC, HGDIOBJ, HMONITOR, InvalidateRect,
-    MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint, MonitorFromWindow, ReleaseDC, SRCCOPY,
-    SelectObject,
+    MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint, MonitorFromWindow, PAINTSTRUCT,
+    ReleaseDC, SRCCOPY, SelectObject,
 };
 use windows::Win32::Graphics::Imaging::{
     CLSID_WICImagingFactory, GUID_ContainerFormatPng, GUID_WICPixelFormat32bppBGRA,
@@ -30,7 +30,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, VK
 use windows::Win32::UI::WindowsAndMessaging::{
     CS_HREDRAW, CS_VREDRAW, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
     GWLP_USERDATA, GetClientRect, GetCursorPos, GetForegroundWindow, GetMessageW,
-    GetWindowLongPtrW, GetWindowRect, HICON, IDC_CROSS, LWA_ALPHA, LoadCursorW, MSG, PAINTSTRUCT,
+    GetWindowLongPtrW, GetWindowRect, HICON, IDC_CROSS, LWA_ALPHA, LoadCursorW, MSG,
     PostQuitMessage, RegisterClassExW, SW_SHOW, SetForegroundWindow, SetLayeredWindowAttributes,
     SetWindowLongPtrW, ShowWindow, TranslateMessage, WM_CLOSE, WM_DESTROY, WM_KEYDOWN,
     WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_PAINT, WM_RBUTTONDOWN, WM_RBUTTONUP,
@@ -590,7 +590,7 @@ unsafe extern "system" fn overlay_wndproc(
                             },
                             RECT {
                                 left,
-                                bottom: bottom - thickness,
+                                top: bottom - thickness,
                                 right,
                                 bottom,
                             },

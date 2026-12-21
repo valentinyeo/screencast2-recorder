@@ -15,15 +15,15 @@ There are 12 global shortcuts. `Ctrl+Alt` always **uploads to Screencast2**. `Ct
 | Shortcut | What it does | Saves to |
 |---|---|---|
 | `Ctrl+Alt+S` | Screenshot: full screen | Upload to Screencast2 |
-| `Ctrl+Alt+D` | Screenshot: region | Upload to Screencast2 |
-| `Ctrl+Alt+A` | Screenshot: active window | Upload to Screencast2 |
-| `Ctrl+Alt+W` | Screenshot: work area (no taskbar) | Upload to Screencast2 |
+| `Ctrl+Alt+D` | Screenshot: screen without taskbar (work area) | Upload to Screencast2 |
+| `Ctrl+Alt+A` | Screenshot: region (drag selection) | Upload to Screencast2 |
+| `Ctrl+Alt+W` | Screenshot: active window | Upload to Screencast2 |
 | `Ctrl+Alt+R` | Start/stop recording: full screen | Upload to Screencast2 |
 | `Ctrl+Alt+T` | Start/stop recording: active window | Upload to Screencast2 |
 | `Ctrl+Shift+Alt+S` | Screenshot: full screen | Private local + clipboard |
-| `Ctrl+Shift+Alt+D` | Screenshot: region | Private local + clipboard |
-| `Ctrl+Shift+Alt+A` | Screenshot: active window | Private local + clipboard |
-| `Ctrl+Shift+Alt+W` | Screenshot: work area (no taskbar) | Private local + clipboard |
+| `Ctrl+Shift+Alt+D` | Screenshot: screen without taskbar (work area) | Private local + clipboard |
+| `Ctrl+Shift+Alt+A` | Screenshot: region (drag selection) | Private local + clipboard |
+| `Ctrl+Shift+Alt+W` | Screenshot: active window | Private local + clipboard |
 | `Ctrl+Shift+Alt+R` | Start/stop recording: full screen | Private local (never uploaded) |
 | `Ctrl+Shift+Alt+Y` | Start/stop recording: active window | Private local (never uploaded) |
 

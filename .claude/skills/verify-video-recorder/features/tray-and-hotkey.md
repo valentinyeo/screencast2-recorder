@@ -23,15 +23,15 @@ Control screen recording and screenshots from a floating bar, the Windows taskba
 | Shortcut | Action | Delivery |
 |---|---|---|
 | `Ctrl+Alt+S` | Screenshot: full screen | Screencast2 upload |
-| `Ctrl+Alt+D` | Screenshot: region | Screencast2 upload |
-| `Ctrl+Alt+A` | Screenshot: active window | Screencast2 upload |
-| `Ctrl+Alt+W` | Screenshot: work area (no taskbar) | Screencast2 upload |
+| `Ctrl+Alt+D` | Screenshot: screen without taskbar (work area) | Screencast2 upload |
+| `Ctrl+Alt+A` | Screenshot: region (drag selection) | Screencast2 upload |
+| `Ctrl+Alt+W` | Screenshot: active window | Screencast2 upload |
 | `Ctrl+Alt+R` | Start/stop recording: full screen | Screencast2 upload |
 | `Ctrl+Alt+T` | Start/stop recording: active window | Screencast2 upload |
 | `Ctrl+Shift+Alt+S` | Screenshot: full screen | Private local save + clipboard |
-| `Ctrl+Shift+Alt+D` | Screenshot: region | Private local save + clipboard |
-| `Ctrl+Shift+Alt+A` | Screenshot: active window | Private local save + clipboard |
-| `Ctrl+Shift+Alt+W` | Screenshot: work area (no taskbar) | Private local save + clipboard |
+| `Ctrl+Shift+Alt+D` | Screenshot: screen without taskbar (work area) | Private local save + clipboard |
+| `Ctrl+Shift+Alt+A` | Screenshot: region (drag selection) | Private local save + clipboard |
+| `Ctrl+Shift+Alt+W` | Screenshot: active window | Private local save + clipboard |
 | `Ctrl+Shift+Alt+R` | Start/stop recording: full screen | Private local save (never uploaded) |
 | `Ctrl+Shift+Alt+Y` | Start/stop recording: active window | Private local save (never uploaded) |
 
@@ -51,7 +51,6 @@ Control screen recording and screenshots from a floating bar, the Windows taskba
 
 ## Gotchas
 
-- The tray menu text labels for `Ctrl+Alt+D/A/W` (`No Taskbar`, `Region`, `Window`) disagree with the actual registered actions in `HOTKEY_SPECS` (`D` = Region, `A` = Active window, `W` = Work area). The table above follows `HOTKEY_SPECS` in `src/domain.rs`, which is what executes.
 - `RegisterHotKey` can fail when another app owns a combination; the hotkey is skipped and the tray menu shows `! Hotkey busy: <label>` as a disabled item. The button and tray actions still work.
 - Upload hotkeys fail fast with a status message when `config.toml` lacks a valid `upload_secret`.
 - Discard/Restart only work while a recording is active; they are absent from the menu otherwise.

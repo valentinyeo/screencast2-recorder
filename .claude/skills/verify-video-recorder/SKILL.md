@@ -82,7 +82,7 @@ Start-Process -FilePath "target/release/video-recorder.exe" -ArgumentList @(
 1. Launch `video-recorder.exe` with no arguments; the Screencast2 tray icon appears. Left-click toggles the floating control bar (`src/win/ui.rs`), right-click opens the full menu.
 2. Toggle **Computer audio** / **Microphone** (loaded from `config.toml`; defaults are computer audio on, microphone off), pick a display, then record with **Record Local** (saves to `Videos\Screencast2`, never uploads) or **Record Upload** (uploads to Screencast2 using `upload_secret` from `%LOCALAPPDATA%\screencast2-go\config.toml`).
 3. Exercise all **12 global hotkeys** from `HOTKEY_SPECS` in `src/domain.rs` (table in `.claude/skills/verify-video-recorder/features/tray-and-hotkey.md`):
-   - `Ctrl+Alt` = upload to Screencast2: `S` full screen, `D` region, `A` active window, `W` work area screenshots; `R` full screen, `T` active window recordings.
+   - `Ctrl+Alt` = upload to Screencast2: `S` full screen, `D` screen without taskbar (work area), `A` region (drag selection), `W` active window screenshots; `R` full screen, `T` active window recordings.
    - `Ctrl+Shift+Alt` = private local, never uploaded: `S`, `D`, `A`, `W` screenshots (saved + clipboard); `R` full screen, `Y` active window recordings.
 4. While recording, use the tray menu **Discard Recording (Delete)** to stop, discard, and delete the output, or **Restart Recording** to stop and immediately start a new recording with the same target and delivery mode.
 5. For headless verification, run the four PowerShell commands above with `--test-pattern`; for real screen capture omit `--test-pattern` and optionally pass `--display <index>`.
