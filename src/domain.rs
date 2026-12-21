@@ -330,6 +330,13 @@ pub const HOTKEY_SPECS: &[HotkeySpec] = &[
     },
 ];
 
+pub fn unregistered_hotkeys(registered_ids: &[i32]) -> Vec<&'static HotkeySpec> {
+    HOTKEY_SPECS
+        .iter()
+        .filter(|spec| !registered_ids.contains(&spec.id))
+        .collect()
+}
+
 impl RecorderState {
     pub fn transition(self, event: RecorderEvent) -> Result<Self, &'static str> {
         use RecorderEvent as E;
@@ -649,6 +656,20 @@ mod tests {
             .map(|spec| spec.vk)
             .collect();
         assert_eq!(local_keys, vec![VK_S, VK_D, VK_A, VK_W, VK_R, VK_Y]);
+    }
+
+    #[test]
+    fn unregistered_hotkeys_tracks_remaining_specs() {
+        assert_eq!(unregistered_hotkeys(&[]).len(), 12);
+
+        let registered: Vec<i32> = HOTKEY_SPECS.iter().take(5).map(|spec| spec.id).collect();
+        let remaining = unregistered_hotkeys(&registered);
+        assert_eq!(remaining.len(), 7);
+        assert!(remaining.iter().all(|spec| !registered.contains(&spec.id)));
+        assert!(remaining.iter().any(|spec| spec.id == 6));
+
+        let all_ids: Vec<i32> = HOTKEY_SPECS.iter().map(|spec| spec.id).collect();
+        assert!(unregistered_hotkeys(&all_ids).is_empty());
     }
 
     #[test]

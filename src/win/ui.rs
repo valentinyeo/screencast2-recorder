@@ -95,6 +95,7 @@ const MENU_QUIT: u32 = 2156;
 const READY_TIP: &str = "Video Recorder - Ready";
 const UPLOADING_TIP: &str = "Video Recorder - Uploading...";
 const READY_HINT: &str = "Ready  |  Ctrl+Shift+Alt+R local  |  Ctrl+Alt+R upload";
+const HOTKEYS_BUSY_HINT: &str = "Hotkeys busy (retrying every 2s): close Screencast2-Go";
 
 static NEXT_UPLOAD_PNG: AtomicU64 = AtomicU64::new(0);
 
@@ -138,6 +139,7 @@ struct UiState {
     recording: Option<ActiveRecording>,
     registered_hotkeys: Vec<i32>,
     hotkey_conflicts: Vec<&'static str>,
+    hotkey_retry_ticks: u8,
 }
 
 pub fn run_gui() -> Result<(), String> {
@@ -371,6 +373,7 @@ impl UiState {
             recording: None,
             registered_hotkeys: Vec::new(),
             hotkey_conflicts: Vec::new(),
+            hotkey_retry_ticks: 0,
         })
     }
 }
@@ -540,13 +543,16 @@ fn hotkey_modifiers(spec: &HotkeySpec) -> HOT_KEY_MODIFIERS {
 }
 
 fn register_hotkeys(state: &mut UiState) {
-    for spec in domain::HOTKEY_SPECS {
+    state.hotkey_conflicts.clear();
+    for spec in domain::unregistered_hotkeys(&state.registered_hotkeys) {
         let modifiers = hotkey_modifiers(spec);
-        if unsafe { RegisterHotKey(Some(state.hwnd), spec.id, modifiers, spec.vk) }.is_ok() {
-            state.registered_hotkeys.push(spec.id);
-        } else {
-            state.hotkey_conflicts.push(spec.label);
+        match unsafe { RegisterHotKey(Some(state.hwnd), spec.id, modifiers, spec.vk) } {
+            Ok(()) => state.registered_hotkeys.push(spec.id),
+            Err(_) => state.hotkey_conflicts.push(spec.label),
         }
+    }
+    if !state.hotkey_conflicts.is_empty() && state.recording.is_none() {
+        set_text(state.status_label, HOTKEYS_BUSY_HINT);
     }
 }
 
@@ -998,6 +1004,16 @@ fn handle_record(
 }
 
 fn update_live_status(state: &mut UiState) {
+    if !state.hotkey_conflicts.is_empty() {
+        state.hotkey_retry_ticks = state.hotkey_retry_ticks.wrapping_add(1);
+        if state.hotkey_retry_ticks >= 8 {
+            state.hotkey_retry_ticks = 0;
+            register_hotkeys(state);
+            if state.hotkey_conflicts.is_empty() && state.recording.is_none() {
+                set_text(state.status_label, READY_HINT);
+            }
+        }
+    }
     let (label, status) = {
         let Some(active) = state.recording.as_ref() else {
             return;
