@@ -63,8 +63,8 @@ pub fn upload_video(
     metadata: &VideoUploadMetadata,
     config: &AppConfig,
 ) -> Result<UploadResponse, String> {
-    let bytes = std::fs::read(path)
-        .map_err(|error| format!("read video {}: {error}", path.display()))?;
+    let bytes =
+        std::fs::read(path).map_err(|error| format!("read video {}: {error}", path.display()))?;
     let filename = if metadata.filename.trim().is_empty() {
         file_name_of(path, "recording.mp4")
     } else {
@@ -198,8 +198,7 @@ fn upload_once(
         "Authorization: Bearer {secret}\r\nContent-Type: multipart/form-data; boundary={boundary}\r\n"
     );
     let headers: Vec<u16> = header_text.encode_utf16().collect();
-    let body_len =
-        u32::try_from(body.len()).map_err(|_| "upload body exceeds 4 GB".to_string())?;
+    let body_len = u32::try_from(body.len()).map_err(|_| "upload body exceeds 4 GB".to_string())?;
     unsafe {
         WinHttpSendRequest(
             request.0,
