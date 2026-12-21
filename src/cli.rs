@@ -9,6 +9,10 @@ pub enum CliAction {
     Version,
     ListDisplays,
     Headless(HeadlessArgs),
+    VerifyPng {
+        out: PathBuf,
+        log_file: Option<PathBuf>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -67,6 +71,7 @@ where
     let mut headless = false;
     let mut headless_option_seen = false;
     let mut parsed = HeadlessArgs::default();
+    let mut verify_png: Option<PathBuf> = None;
     let mut index = 0usize;
 
     while index < args.len() {
@@ -157,8 +162,26 @@ where
                 headless_option_seen = true;
                 index += 1;
             }
+            "--verify-png" => {
+                let value = take_value(&args, &mut index, "--verify-png")?;
+                if value.is_empty() {
+                    return Err("--verify-png must not be empty".into());
+                }
+                verify_png = Some(PathBuf::from(value));
+                index += 1;
+            }
             unknown => return Err(format!("unknown argument: {unknown}")),
         }
+    }
+
+    if let Some(out) = verify_png {
+        if headless {
+            return Err("--verify-png cannot be combined with --headless".into());
+        }
+        return Ok(CliAction::VerifyPng {
+            out,
+            log_file: parsed.log_file,
+        });
     }
 
     if headless {
@@ -279,5 +302,33 @@ mod tests {
         assert!(parse_args(["--headless", "--display", "-1"]).is_err());
         assert!(parse_args(["--fps", "60"]).is_err());
         assert!(parse_args(["--headless", "--out", ""]).is_err());
+        assert!(parse_args(["--verify-png"]).is_err());
+        assert!(parse_args(["--verify-png", ""]).is_err());
+        assert!(parse_args(["--headless", "--verify-png", "out.png"]).is_err());
+    }
+
+    #[test]
+    fn parses_verify_png_action_with_optional_log_file() {
+        assert_eq!(
+            parse_args(["--verify-png", "C:\\temp\\verify.png"]).unwrap(),
+            CliAction::VerifyPng {
+                out: PathBuf::from("C:\\temp\\verify.png"),
+                log_file: None,
+            }
+        );
+
+        assert_eq!(
+            parse_args([
+                "--verify-png",
+                "verify.png",
+                "--log-file",
+                "verify.log",
+            ])
+            .unwrap(),
+            CliAction::VerifyPng {
+                out: PathBuf::from("verify.png"),
+                log_file: Some(PathBuf::from("verify.log")),
+            }
+        );
     }
 }
