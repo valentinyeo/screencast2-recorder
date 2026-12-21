@@ -4,7 +4,11 @@ pub mod audio;
 pub mod capture;
 pub mod display;
 pub mod encoder;
+pub mod icons;
+pub mod screenshot;
+pub mod sound;
 pub mod ui;
+pub mod upload;
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -61,6 +65,10 @@ pub(crate) fn to_wide_null(s: &str) -> Vec<u16> {
 
 pub fn attach_parent_console() {
     let _ = unsafe { AttachConsole(ATTACH_PARENT_PROCESS) };
+}
+
+pub fn open_in_notepad(path: &Path) {
+    let _ = Command::new("notepad.exe").arg(path).spawn();
 }
 
 pub fn open_folder_selecting(path: &Path) {
