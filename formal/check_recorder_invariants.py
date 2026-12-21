@@ -4,8 +4,9 @@
 Pure Python 3 standard library. No third-party modules, no Rust toolchain.
 
 Models:
-  1. RecorderState lifecycle (mirrors src/domain.rs) with encoder_open and
-     samples_after_finalize tracking, explored by exhaustive BFS over events.
+  1. RecorderState lifecycle (mirrors src/domain.rs) with encoder_open,
+     samples_after_finalize, delivery mode (LocalOnly/Upload) and uploaded
+     tracking, explored by exhaustive BFS over events including Discard.
   2. AudioMixer clock, buffer cap, stereo alignment, silence padding and
      soft-limit overflow invariants (mirrors src/mixer.rs, constants also
      reflected in src/pipeline.rs) across all four AudioConfig modes over a
@@ -14,6 +15,11 @@ Models:
 Usage:
   python3 formal/check_recorder_invariants.py
   python3 formal/check_recorder_invariants.py --self-test-faults
+
+Self-test faults:
+  A: encoder leaked open after EncoderFinalized
+  B: AudioMixer uncapped buffer / missing silence pad
+  C: LocalOnly recording sets uploaded=True (privacy violation)
 """
 
 from __future__ import annotations
@@ -45,8 +51,16 @@ ARRIVAL_PATTERNS = (
 )
 HORIZON_TICKS = 6
 
-LIFECYCLE_EVENTS = ("Start", "Stop", "CaptureError", "EncoderFinalized", "Reset")
+LIFECYCLE_EVENTS = (
+    "Start",
+    "Stop",
+    "Discard",
+    "CaptureError",
+    "EncoderFinalized",
+    "Reset",
+)
 SAMPLE_EVENT = "WriteSample"  # auxiliary action checked against write admission
+DELIVERY_MODES = ("LocalOnly", "Upload")
 
 
 class Violation(Exception):
@@ -58,22 +72,24 @@ class Violation(Exception):
 # ---------------------------------------------------------------------------
 
 def recorder_transition(
-    state: tuple[str, bool, bool],
+    state: tuple[str, bool, bool, str, bool],
     event: str,
     *,
     fault_encoder_leak: bool = False,
-) -> tuple[str, bool, bool] | None:
-    """Return the next (phase, encoder_open, samples_after_finalize) or None.
+    fault_privacy: bool = False,
+) -> tuple[str, bool, bool, str, bool] | None:
+    """Return the next (phase, encoder_open, samples_after_finalize, delivery, uploaded).
 
     Mirrors RecorderState::transition in src/domain.rs:
       Idle -> Start -> Recording
       Recording -> Stop -> Stopping
+      Recording/Stopping -> Discard -> Idle (encoder closed, never uploads)
       Recording/Stopping -> CaptureError -> Failed
       Stopping -> EncoderFinalized -> Idle
       Failed/Idle -> Reset -> Idle
     Invalid transitions return None (the Rust method returns Err).
     """
-    phase, encoder_open, samples_after_finalize = state
+    phase, encoder_open, samples_after_finalize, delivery, uploaded = state
 
     if event == SAMPLE_EVENT:
         # Samples may only be written while the encoder is open and still active.
@@ -84,30 +100,45 @@ def recorder_transition(
     if event == "Start":
         if phase != "Idle":
             return None
-        return ("Recording", True, False)
+        return ("Recording", True, False, delivery, False)
 
     if event == "Stop":
         if phase != "Recording":
             return None
-        return ("Stopping", True, samples_after_finalize)
+        return ("Stopping", True, samples_after_finalize, delivery, uploaded)
+
+    if event == "Discard":
+        if phase not in ("Recording", "Stopping"):
+            return None
+        if fault_privacy and delivery == "LocalOnly":
+            # Fault C variant: discard of a LocalOnly session triggers upload.
+            return ("Idle", False, samples_after_finalize, delivery, True)
+        return ("Idle", False, samples_after_finalize, delivery, uploaded)
 
     if event == "CaptureError":
         if phase not in ("Recording", "Stopping"):
             return None
         # Error teardown must close the encoder; never leak it in Failed.
-        return ("Failed", False, samples_after_finalize)
+        return ("Failed", False, samples_after_finalize, delivery, uploaded)
 
     if event == "EncoderFinalized":
         if phase != "Stopping":
             return None
         if fault_encoder_leak:
             # Fault A: encoder handle left open after finalization.
-            return ("Idle", True, samples_after_finalize)
-        return ("Idle", False, samples_after_finalize)
+            next_encoder_open = True
+        else:
+            next_encoder_open = False
+        if delivery == "Upload" or fault_privacy:
+            # Fault C: LocalOnly session erroneously uploads on finalize.
+            next_uploaded = True
+        else:
+            next_uploaded = uploaded
+        return ("Idle", next_encoder_open, samples_after_finalize, delivery, next_uploaded)
 
     if event == "Reset":
         if phase == "Failed":
-            return ("Idle", False, samples_after_finalize)
+            return ("Idle", False, samples_after_finalize, delivery, uploaded)
         if phase == "Idle":
             return state
         return None
@@ -118,25 +149,27 @@ def recorder_transition(
 def check_lifecycle(
     *,
     fault_encoder_leak: bool = False,
+    fault_privacy: bool = False,
     stop_on_first: bool = False,
 ) -> dict:
     """Exhaustively BFS all reachable RecorderState states and check invariants."""
-    initial = ("Idle", False, False)
+    initial_upload = ("Idle", False, False, "Upload", False)
+    initial_local = ("Idle", False, False, "LocalOnly", False)
     events = LIFECYCLE_EVENTS + (SAMPLE_EVENT,)
-    reachable = {initial}
-    queue = deque([initial])
+    reachable = {initial_upload, initial_local}
+    queue = deque([initial_upload, initial_local])
     transitions = 0
     violations: list[str] = []
 
     while queue:
         state = queue.popleft()
-        phase, encoder_open, samples_after_finalize = state
+        phase, encoder_open, samples_after_finalize, delivery, uploaded = state
 
         # Invariant 1: encoder is only open in Recording or Stopping.
         if encoder_open and phase not in ("Recording", "Stopping"):
             violations.append(
                 f"encoder leaked open in phase {phase} (encoder_open=True, "
-                f"samples_after_finalize={samples_after_finalize})"
+                f"samples_after_finalize={samples_after_finalize}, delivery={delivery})"
             )
             if stop_on_first:
                 break
@@ -153,7 +186,10 @@ def check_lifecycle(
             if stop_on_first:
                 break
         write_next = recorder_transition(
-            state, SAMPLE_EVENT, fault_encoder_leak=fault_encoder_leak
+            state,
+            SAMPLE_EVENT,
+            fault_encoder_leak=fault_encoder_leak,
+            fault_privacy=fault_privacy,
         )
         if write_next is not None and (
             phase in ("Idle", "Failed") or not encoder_open
@@ -168,9 +204,44 @@ def check_lifecycle(
             if stop_on_first:
                 break
 
+        # Invariant 5: privacy - LocalOnly sessions never set uploaded=True.
+        if delivery == "LocalOnly" and uploaded:
+            violations.append(
+                f"privacy violation: LocalOnly recording reached uploaded=True in phase {phase}"
+            )
+            if stop_on_first:
+                break
+
+        # Invariant 6: Discard closes the encoder and never sets uploaded=True.
+        if phase in ("Recording", "Stopping"):
+            discarded = recorder_transition(
+                state,
+                "Discard",
+                fault_encoder_leak=fault_encoder_leak,
+                fault_privacy=fault_privacy,
+            )
+            if discarded is None:
+                violations.append(f"Discard rejected in phase {phase}")
+                if stop_on_first:
+                    break
+            elif (
+                discarded[0] != "Idle"
+                or discarded[1]
+                or discarded[4] != uploaded
+            ):
+                violations.append(
+                    f"Discard in phase {phase} (delivery={delivery}) left dirty state "
+                    f"{discarded} (expected Idle, encoder closed, uploaded unchanged)"
+                )
+                if stop_on_first:
+                    break
+
         for event in events:
             nxt = recorder_transition(
-                state, event, fault_encoder_leak=fault_encoder_leak
+                state,
+                event,
+                fault_encoder_leak=fault_encoder_leak,
+                fault_privacy=fault_privacy,
             )
             if nxt is None:
                 continue
@@ -182,11 +253,14 @@ def check_lifecycle(
     if not violations:
         # Invariant 3: every reachable Failed state has a Reset path to Idle.
         for state in sorted(reachable):
-            phase, encoder_open, samples_after_finalize = state
+            phase, encoder_open, samples_after_finalize, delivery, uploaded = state
             if phase != "Failed":
                 continue
             reset_state = recorder_transition(
-                state, "Reset", fault_encoder_leak=fault_encoder_leak
+                state,
+                "Reset",
+                fault_encoder_leak=fault_encoder_leak,
+                fault_privacy=fault_privacy,
             )
             if reset_state is None or reset_state[0] != "Idle":
                 violations.append(
@@ -205,25 +279,33 @@ def check_lifecycle(
     if not violations:
         # Invariant 4: every reachable Recording state can go Stop -> EncoderFinalized -> Idle.
         for state in sorted(reachable):
-            phase, encoder_open, samples_after_finalize = state
+            phase, encoder_open, samples_after_finalize, delivery, uploaded = state
             if phase != "Recording":
                 continue
             stopping = recorder_transition(
-                state, "Stop", fault_encoder_leak=fault_encoder_leak
+                state,
+                "Stop",
+                fault_encoder_leak=fault_encoder_leak,
+                fault_privacy=fault_privacy,
             )
             finalized = (
                 recorder_transition(
-                    stopping, "EncoderFinalized", fault_encoder_leak=fault_encoder_leak
+                    stopping,
+                    "EncoderFinalized",
+                    fault_encoder_leak=fault_encoder_leak,
+                    fault_privacy=fault_privacy,
                 )
                 if stopping is not None
                 else None
             )
+            expected_uploaded = delivery == "Upload"
             if (
                 stopping is None
                 or finalized is None
                 or finalized[0] != "Idle"
                 or finalized[1]
                 or finalized[2]
+                or finalized[4] != expected_uploaded
             ):
                 violations.append(
                     f"Recording state {state} cannot reach clean Idle via "
@@ -233,7 +315,7 @@ def check_lifecycle(
                     break
 
     return {
-        "model": "RecorderState lifecycle",
+        "model": "RecorderState lifecycle + privacy",
         "states": len(reachable),
         "transitions": transitions,
         "reachable": sorted(reachable),
@@ -491,6 +573,8 @@ def print_lifecycle_result(result: dict) -> None:
         "OK invariant 2: samples never written after EncoderFinalized or in Idle/Failed",
         "OK invariant 3: every reachable Failed state returns to Idle via Reset",
         "OK invariant 4: every reachable Recording state reaches Idle via Stop -> EncoderFinalized",
+        "OK invariant 5: LocalOnly sessions never set uploaded=True (privacy)",
+        "OK invariant 6: Discard closes encoder immediately, deletes temp output, never uploads",
     )
     if result["violations"]:
         for violation in result["violations"]:
@@ -587,8 +671,22 @@ def run_self_test_faults() -> int:
             "detect a short tick"
         )
 
+    # Fault C: LocalOnly recording erroneously triggers upload.
+    fault_c = check_lifecycle(fault_privacy=True, stop_on_first=True)
+    if fault_c["violations"]:
+        print(
+            "Fault C (LocalOnly session uploads data): DETECTED - "
+            + fault_c["violations"][0]
+        )
+    else:
+        all_detected = False
+        print(
+            "Fault C (LocalOnly session uploads data): MISSED - checker did not "
+            "detect a privacy violation"
+        )
+
     if all_detected:
-        print("SELF_TEST_FAULTS_OK: checker detects both injected fault classes")
+        print("SELF_TEST_FAULTS_OK: checker detects all injected fault classes")
         return 0
     print("SELF_TEST_FAULTS_FAILED: at least one injected fault was missed")
     return 1

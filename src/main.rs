@@ -3,10 +3,12 @@
 #![allow(dead_code)]
 
 mod cli;
+mod config;
 mod domain;
 mod mixer;
 mod mp4_check;
 mod pipeline;
+mod upload_proto;
 #[cfg(windows)]
 mod win;
 
@@ -95,6 +97,10 @@ fn run(logger: &mut Logger) -> Result<(), String> {
         CliAction::Headless(args) => {
             logger.attach(args.log_file.as_deref())?;
             run_headless(&args, logger)
+        }
+        CliAction::VerifyPng { out, log_file } => {
+            logger.attach(log_file.as_deref())?;
+            run_verify_png(&out, logger)
         }
     }
 }
@@ -260,6 +266,57 @@ fn run_headless(args: &HeadlessArgs, logger: &mut Logger) -> Result<(), String> 
     Ok(())
 }
 
+#[cfg(windows)]
+fn run_verify_png(out: &Path, logger: &mut Logger) -> Result<(), String> {
+    use crate::win::screenshot::save_png_wic;
+
+    let image = verify_test_pattern(320, 180);
+    save_png_wic(&image, out)?;
+    let bytes = std::fs::read(out)
+        .map_err(|error| format!("read verified PNG {}: {error}", out.display()))?;
+    if bytes.len() <= 256 || !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return Err(format!(
+            "PNG verification failed for {}: bytes={} header_ok={}",
+            out.display(),
+            bytes.len(),
+            bytes.starts_with(b"\x89PNG\r\n\x1a\n")
+        ));
+    }
+    logger.info(&format!("VERIFY_PNG_OK bytes={}", bytes.len()));
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn run_verify_png(out: &Path, logger: &mut Logger) -> Result<(), String> {
+    logger.info(&format!(
+        "PNG verification is only available on Windows builds (output: {}).",
+        out.display()
+    ));
+    Ok(())
+}
+
+#[cfg(windows)]
+fn verify_test_pattern(width: u32, height: u32) -> crate::win::screenshot::CapturedImage {
+    let mut bgra = Vec::with_capacity((width as usize) * (height as usize) * 4);
+    for y in 0..height {
+        for x in 0..width {
+            let blue = ((x * 255) / width.max(1)) as u8;
+            let green = ((y * 255) / height.max(1)) as u8;
+            let red = if ((x / 32) + (y / 32)) % 2 == 0 {
+                220
+            } else {
+                40
+            };
+            bgra.extend_from_slice(&[blue, green, red, 255]);
+        }
+    }
+    crate::win::screenshot::CapturedImage {
+        width,
+        height,
+        bgra,
+    }
+}
+
 #[cfg(not(windows))]
 fn print_headless_summary(args: &HeadlessArgs, logger: &mut Logger) {
     let display = args.display_index;
@@ -294,6 +351,7 @@ fn print_help() {
            --no-mic              exclude microphone audio\n\
            --test-pattern        use the built-in synthetic frame and tone source\n\
            --verify              inspect the finished MP4 after recording\n\
+           --verify-png <path>   write a test PNG and verify it\n\
            --log-file <path>     write diagnostics to a file\n\
            --list-displays       list available displays and exit\n\
            --help, -h            show this help\n\

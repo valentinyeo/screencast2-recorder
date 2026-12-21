@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 const HNS_PER_MILLI: i64 = 10_000;
@@ -106,10 +106,229 @@ pub enum RecorderState {
 pub enum RecorderEvent {
     Start { output_path: PathBuf, now_ms: u64 },
     Stop,
+    Discard,
     CaptureError(String),
     EncoderFinalized,
     Reset,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeliveryMode {
+    UploadToScreencast2,
+    LocalOnly,
+}
+
+impl DeliveryMode {
+    pub fn may_upload(self) -> bool {
+        matches!(self, Self::UploadToScreencast2)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecordTarget {
+    FullScreen,
+    ActiveWindow,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScreenshotKind {
+    FullScreen,
+    WorkArea,
+    ActiveWindow,
+    Region,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HotkeyAction {
+    Screenshot {
+        kind: ScreenshotKind,
+        delivery: DeliveryMode,
+    },
+    Record {
+        target: RecordTarget,
+        delivery: DeliveryMode,
+    },
+}
+
+impl HotkeyAction {
+    pub fn delivery(self) -> DeliveryMode {
+        match self {
+            Self::Screenshot { delivery, .. } | Self::Record { delivery, .. } => delivery,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HotkeySpec {
+    pub id: i32,
+    pub ctrl: bool,
+    pub shift: bool,
+    pub alt: bool,
+    pub vk: u32,
+    pub label: &'static str,
+    pub action: HotkeyAction,
+}
+
+impl HotkeySpec {
+    pub fn delivery(&self) -> DeliveryMode {
+        self.action.delivery()
+    }
+}
+
+const VK_A: u32 = b'A' as u32;
+const VK_D: u32 = b'D' as u32;
+const VK_R: u32 = b'R' as u32;
+const VK_S: u32 = b'S' as u32;
+const VK_T: u32 = b'T' as u32;
+const VK_W: u32 = b'W' as u32;
+const VK_Y: u32 = b'Y' as u32;
+
+pub const HOTKEY_SPECS: &[HotkeySpec] = &[
+    HotkeySpec {
+        id: 1,
+        ctrl: true,
+        shift: false,
+        alt: true,
+        vk: VK_S,
+        label: "Ctrl+Alt+S",
+        action: HotkeyAction::Screenshot {
+            kind: ScreenshotKind::FullScreen,
+            delivery: DeliveryMode::UploadToScreencast2,
+        },
+    },
+    HotkeySpec {
+        id: 2,
+        ctrl: true,
+        shift: false,
+        alt: true,
+        vk: VK_D,
+        label: "Ctrl+Alt+D",
+        action: HotkeyAction::Screenshot {
+            kind: ScreenshotKind::WorkArea,
+            delivery: DeliveryMode::UploadToScreencast2,
+        },
+    },
+    HotkeySpec {
+        id: 3,
+        ctrl: true,
+        shift: false,
+        alt: true,
+        vk: VK_A,
+        label: "Ctrl+Alt+A",
+        action: HotkeyAction::Screenshot {
+            kind: ScreenshotKind::Region,
+            delivery: DeliveryMode::UploadToScreencast2,
+        },
+    },
+    HotkeySpec {
+        id: 4,
+        ctrl: true,
+        shift: false,
+        alt: true,
+        vk: VK_W,
+        label: "Ctrl+Alt+W",
+        action: HotkeyAction::Screenshot {
+            kind: ScreenshotKind::ActiveWindow,
+            delivery: DeliveryMode::UploadToScreencast2,
+        },
+    },
+    HotkeySpec {
+        id: 5,
+        ctrl: true,
+        shift: false,
+        alt: true,
+        vk: VK_R,
+        label: "Ctrl+Alt+R",
+        action: HotkeyAction::Record {
+            target: RecordTarget::FullScreen,
+            delivery: DeliveryMode::UploadToScreencast2,
+        },
+    },
+    HotkeySpec {
+        id: 6,
+        ctrl: true,
+        shift: false,
+        alt: true,
+        vk: VK_T,
+        label: "Ctrl+Alt+T",
+        action: HotkeyAction::Record {
+            target: RecordTarget::ActiveWindow,
+            delivery: DeliveryMode::UploadToScreencast2,
+        },
+    },
+    HotkeySpec {
+        id: 7,
+        ctrl: true,
+        shift: true,
+        alt: true,
+        vk: VK_S,
+        label: "Ctrl+Shift+Alt+S",
+        action: HotkeyAction::Screenshot {
+            kind: ScreenshotKind::FullScreen,
+            delivery: DeliveryMode::LocalOnly,
+        },
+    },
+    HotkeySpec {
+        id: 8,
+        ctrl: true,
+        shift: true,
+        alt: true,
+        vk: VK_D,
+        label: "Ctrl+Shift+Alt+D",
+        action: HotkeyAction::Screenshot {
+            kind: ScreenshotKind::WorkArea,
+            delivery: DeliveryMode::LocalOnly,
+        },
+    },
+    HotkeySpec {
+        id: 9,
+        ctrl: true,
+        shift: true,
+        alt: true,
+        vk: VK_A,
+        label: "Ctrl+Shift+Alt+A",
+        action: HotkeyAction::Screenshot {
+            kind: ScreenshotKind::Region,
+            delivery: DeliveryMode::LocalOnly,
+        },
+    },
+    HotkeySpec {
+        id: 10,
+        ctrl: true,
+        shift: true,
+        alt: true,
+        vk: VK_W,
+        label: "Ctrl+Shift+Alt+W",
+        action: HotkeyAction::Screenshot {
+            kind: ScreenshotKind::ActiveWindow,
+            delivery: DeliveryMode::LocalOnly,
+        },
+    },
+    HotkeySpec {
+        id: 11,
+        ctrl: true,
+        shift: true,
+        alt: true,
+        vk: VK_R,
+        label: "Ctrl+Shift+Alt+R",
+        action: HotkeyAction::Record {
+            target: RecordTarget::FullScreen,
+            delivery: DeliveryMode::LocalOnly,
+        },
+    },
+    HotkeySpec {
+        id: 12,
+        ctrl: true,
+        shift: true,
+        alt: true,
+        vk: VK_Y,
+        label: "Ctrl+Shift+Alt+Y",
+        action: HotkeyAction::Record {
+            target: RecordTarget::ActiveWindow,
+            delivery: DeliveryMode::LocalOnly,
+        },
+    },
+];
 
 impl RecorderState {
     pub fn transition(self, event: RecorderEvent) -> Result<Self, &'static str> {
@@ -129,16 +348,19 @@ impl RecorderState {
             }),
             (S::Idle, E::Reset) => Ok(S::Idle),
             (S::Idle, E::Stop) => Err("not recording"),
+            (S::Idle, E::Discard) => Err("not recording"),
             (S::Idle, E::CaptureError(_)) => Err("no active capture"),
             (S::Idle, E::EncoderFinalized) => Err("encoder is not stopping"),
 
             (S::Recording { output_path, .. }, E::Stop) => Ok(S::Stopping { output_path }),
+            (S::Recording { .. }, E::Discard) => Ok(S::Idle),
             (S::Recording { .. }, E::CaptureError(message)) => Ok(S::Failed { message }),
             (S::Recording { .. }, E::Start { .. }) => Err("already recording"),
             (S::Recording { .. }, E::EncoderFinalized) => Err("encoder stopped while recording"),
             (S::Recording { .. }, E::Reset) => Err("stop recording before reset"),
 
             (S::Stopping { .. }, E::EncoderFinalized) => Ok(S::Idle),
+            (S::Stopping { .. }, E::Discard) => Ok(S::Idle),
             (S::Stopping { .. }, E::CaptureError(message)) => Ok(S::Failed { message }),
             (S::Stopping { .. }, E::Stop) => Err("already stopping"),
             (S::Stopping { .. }, E::Start { .. }) => Err("still stopping"),
@@ -147,10 +369,26 @@ impl RecorderState {
             (S::Failed { .. }, E::Reset) => Ok(S::Idle),
             (S::Failed { .. }, E::Start { .. }) => Err("reset after failure"),
             (S::Failed { .. }, E::Stop) => Err("not recording"),
+            (S::Failed { .. }, E::Discard) => Err("not recording"),
             (S::Failed { .. }, E::CaptureError(_)) => Err("already failed"),
             (S::Failed { .. }, E::EncoderFinalized) => Err("encoder is not stopping"),
         }
     }
+}
+
+pub fn next_unique_path(dir: &Path, stem: &str, ext: &str) -> PathBuf {
+    let ext = ext.trim_start_matches('.');
+    let first = dir.join(format!("{stem}.{ext}"));
+    if !first.exists() {
+        return first;
+    }
+    for suffix in 2_u32.. {
+        let candidate = dir.join(format!("{stem}-{suffix}.{ext}"));
+        if !candidate.exists() {
+            return candidate;
+        }
+    }
+    unreachable!("unbounded suffix loop always finds a free path")
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -360,5 +598,126 @@ mod tests {
             "recording-2023-11-14_22-13-20.mp4"
         );
         assert!(path.to_string_lossy().contains("Recordings"));
+    }
+
+    #[test]
+    fn hotkey_specs_are_twelve_unique_combinations() {
+        assert_eq!(HOTKEY_SPECS.len(), 12);
+
+        let ids: std::collections::HashSet<i32> = HOTKEY_SPECS.iter().map(|spec| spec.id).collect();
+        assert_eq!(ids.len(), 12);
+
+        let combos: std::collections::HashSet<(bool, bool, bool, u32)> = HOTKEY_SPECS
+            .iter()
+            .map(|spec| (spec.ctrl, spec.shift, spec.alt, spec.vk))
+            .collect();
+        assert_eq!(combos.len(), 12);
+
+        let labels: std::collections::HashSet<&str> =
+            HOTKEY_SPECS.iter().map(|spec| spec.label).collect();
+        assert_eq!(labels.len(), 12);
+
+        let upload_count = HOTKEY_SPECS
+            .iter()
+            .filter(|spec| spec.delivery() == DeliveryMode::UploadToScreencast2)
+            .count();
+        let local_count = HOTKEY_SPECS
+            .iter()
+            .filter(|spec| spec.delivery() == DeliveryMode::LocalOnly)
+            .count();
+        assert_eq!(upload_count, 6);
+        assert_eq!(local_count, 6);
+
+        for spec in HOTKEY_SPECS {
+            if spec.delivery() == DeliveryMode::LocalOnly {
+                assert!(spec.ctrl && spec.shift && spec.alt);
+            } else {
+                assert!(spec.ctrl && !spec.shift && spec.alt);
+            }
+        }
+
+        let upload_keys: Vec<u32> = HOTKEY_SPECS
+            .iter()
+            .filter(|spec| spec.delivery() == DeliveryMode::UploadToScreencast2)
+            .map(|spec| spec.vk)
+            .collect();
+        assert_eq!(upload_keys, vec![VK_S, VK_D, VK_A, VK_W, VK_R, VK_T]);
+
+        let local_keys: Vec<u32> = HOTKEY_SPECS
+            .iter()
+            .filter(|spec| spec.delivery() == DeliveryMode::LocalOnly)
+            .map(|spec| spec.vk)
+            .collect();
+        assert_eq!(local_keys, vec![VK_S, VK_D, VK_A, VK_W, VK_R, VK_Y]);
+    }
+
+    #[test]
+    fn local_only_delivery_never_uploads() {
+        assert!(!DeliveryMode::LocalOnly.may_upload());
+        assert!(DeliveryMode::UploadToScreencast2.may_upload());
+        for spec in HOTKEY_SPECS {
+            if spec.delivery() == DeliveryMode::LocalOnly {
+                assert!(!spec.delivery().may_upload());
+            }
+        }
+    }
+
+    #[test]
+    fn discard_returns_recording_to_idle_and_rejects_elsewhere() {
+        let path = PathBuf::from("out.mp4");
+        let recording = RecorderState::Idle
+            .transition(RecorderEvent::Start {
+                output_path: path.clone(),
+                now_ms: 0,
+            })
+            .unwrap();
+        assert_eq!(
+            recording.transition(RecorderEvent::Discard).unwrap(),
+            RecorderState::Idle
+        );
+
+        let stopping = RecorderState::Recording {
+            output_path: path,
+            started_ms: 0,
+        }
+        .transition(RecorderEvent::Stop)
+        .unwrap();
+        assert_eq!(
+            stopping.transition(RecorderEvent::Discard).unwrap(),
+            RecorderState::Idle
+        );
+
+        assert!(
+            RecorderState::Idle
+                .transition(RecorderEvent::Discard)
+                .is_err()
+        );
+        assert!(
+            RecorderState::Failed {
+                message: "boom".into()
+            }
+            .transition(RecorderEvent::Discard)
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn next_unique_path_avoids_overwrites() {
+        let dir = std::env::temp_dir().join(format!("sc2-domain-unique-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let first = next_unique_path(&dir, "SC2-20231114-221320", "mp4");
+        assert_eq!(first.file_name().unwrap(), "SC2-20231114-221320.mp4");
+        std::fs::write(&first, b"one").unwrap();
+
+        let second = next_unique_path(&dir, "SC2-20231114-221320", "mp4");
+        assert_eq!(second.file_name().unwrap(), "SC2-20231114-221320-2.mp4");
+        std::fs::write(&second, b"two").unwrap();
+
+        let third = next_unique_path(&dir, "SC2-20231114-221320", ".mp4");
+        assert_eq!(third.file_name().unwrap(), "SC2-20231114-221320-3.mp4");
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
