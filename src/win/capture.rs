@@ -522,9 +522,8 @@ impl WindowCapturer {
             std::ptr::write_bytes(self.bits, 0, byte_len);
         }
 
-        let printed = unsafe {
-            PrintWindow(self.hwnd, self.memory_dc, PW_RENDERFULLCONTENT).as_bool()
-        };
+        let printed =
+            unsafe { PrintWindow(self.hwnd, self.memory_dc, PW_RENDERFULLCONTENT).as_bool() };
         if !printed {
             unsafe {
                 BitBlt(

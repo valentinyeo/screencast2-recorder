@@ -302,7 +302,11 @@ fn verify_test_pattern(width: u32, height: u32) -> crate::win::screenshot::Captu
         for x in 0..width {
             let blue = ((x * 255) / width.max(1)) as u8;
             let green = ((y * 255) / height.max(1)) as u8;
-            let red = if ((x / 32) + (y / 32)) % 2 == 0 { 220 } else { 40 };
+            let red = if ((x / 32) + (y / 32)) % 2 == 0 {
+                220
+            } else {
+                40
+            };
             bgra.extend_from_slice(&[blue, green, red, 255]);
         }
     }

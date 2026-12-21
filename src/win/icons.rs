@@ -15,8 +15,7 @@ const RECORDING_WHITE: &[u8] = include_bytes!("../../assets/tray-recording-white
 const UPLOADING_DARK: &[u8] = include_bytes!("../../assets/tray-uploading-dark.png");
 const UPLOADING_WHITE: &[u8] = include_bytes!("../../assets/tray-uploading-white.png");
 
-const PERSONALIZE_SUBKEY: &str =
-    r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+const PERSONALIZE_SUBKEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 const LIGHT_THEME_VALUE: &str = "SystemUsesLightTheme";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -95,13 +94,8 @@ pub fn spawn_theme_watcher(hwnd_raw: isize, wm_theme_changed: u32) {
                 if open != ERROR_SUCCESS {
                     return;
                 }
-                let notify = RegNotifyChangeKeyValue(
-                    hkey,
-                    false,
-                    REG_NOTIFY_CHANGE_LAST_SET,
-                    None,
-                    false,
-                );
+                let notify =
+                    RegNotifyChangeKeyValue(hkey, false, REG_NOTIFY_CHANGE_LAST_SET, None, false);
                 let _ = RegCloseKey(hkey);
                 if notify != ERROR_SUCCESS {
                     return;

@@ -318,13 +318,7 @@ mod tests {
         );
 
         assert_eq!(
-            parse_args([
-                "--verify-png",
-                "verify.png",
-                "--log-file",
-                "verify.log",
-            ])
-            .unwrap(),
+            parse_args(["--verify-png", "verify.png", "--log-file", "verify.log",]).unwrap(),
             CliAction::VerifyPng {
                 out: PathBuf::from("verify.png"),
                 log_file: Some(PathBuf::from("verify.log")),

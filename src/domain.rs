@@ -604,8 +604,7 @@ mod tests {
     fn hotkey_specs_are_twelve_unique_combinations() {
         assert_eq!(HOTKEY_SPECS.len(), 12);
 
-        let ids: std::collections::HashSet<i32> =
-            HOTKEY_SPECS.iter().map(|spec| spec.id).collect();
+        let ids: std::collections::HashSet<i32> = HOTKEY_SPECS.iter().map(|spec| spec.id).collect();
         assert_eq!(ids.len(), 12);
 
         let combos: std::collections::HashSet<(bool, bool, bool, u32)> = HOTKEY_SPECS
@@ -704,32 +703,20 @@ mod tests {
 
     #[test]
     fn next_unique_path_avoids_overwrites() {
-        let dir = std::env::temp_dir().join(format!(
-            "sc2-domain-unique-{}",
-            std::process::id()
-        ));
+        let dir = std::env::temp_dir().join(format!("sc2-domain-unique-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
         let first = next_unique_path(&dir, "SC2-20231114-221320", "mp4");
-        assert_eq!(
-            first.file_name().unwrap(),
-            "SC2-20231114-221320.mp4"
-        );
+        assert_eq!(first.file_name().unwrap(), "SC2-20231114-221320.mp4");
         std::fs::write(&first, b"one").unwrap();
 
         let second = next_unique_path(&dir, "SC2-20231114-221320", "mp4");
-        assert_eq!(
-            second.file_name().unwrap(),
-            "SC2-20231114-221320-2.mp4"
-        );
+        assert_eq!(second.file_name().unwrap(), "SC2-20231114-221320-2.mp4");
         std::fs::write(&second, b"two").unwrap();
 
         let third = next_unique_path(&dir, "SC2-20231114-221320", ".mp4");
-        assert_eq!(
-            third.file_name().unwrap(),
-            "SC2-20231114-221320-3.mp4"
-        );
+        assert_eq!(third.file_name().unwrap(), "SC2-20231114-221320-3.mp4");
 
         let _ = std::fs::remove_dir_all(&dir);
     }

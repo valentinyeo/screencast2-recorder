@@ -135,7 +135,10 @@ impl AppConfig {
         append_unknown_entries(&mut output, &preserved_unknown, "cloudflare");
 
         output.push_str("\n[recording]\n");
-        output.push_str(&format!("frame_rate = {}\n", self.fps.clamp(MIN_FPS, MAX_FPS)));
+        output.push_str(&format!(
+            "frame_rate = {}\n",
+            self.fps.clamp(MIN_FPS, MAX_FPS)
+        ));
         output.push_str(&format!("system_audio = {}\n", self.system_audio));
         output.push_str(&format!("mic_audio = {}\n", self.mic_audio));
         if let Some(dir) = &self.local_videos_dir {
@@ -321,11 +324,7 @@ fn collect_unknown_entries(text: &str) -> Vec<(String, String)> {
     entries
 }
 
-fn append_unknown_entries(
-    output: &mut String,
-    entries: &[(String, String)],
-    section: &str,
-) {
+fn append_unknown_entries(output: &mut String, entries: &[(String, String)], section: &str) {
     for (entry_section, line) in entries {
         if entry_section == section {
             output.push_str(line);
@@ -413,10 +412,8 @@ local_videos_dir = 'C:\Videos\SC2' # trailing comment
     }
 
     fn temp_config_dir(label: &str) -> PathBuf {
-        let directory = std::env::temp_dir().join(format!(
-            "sc2-config-{label}-{}",
-            std::process::id()
-        ));
+        let directory =
+            std::env::temp_dir().join(format!("sc2-config-{label}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&directory);
         std::fs::create_dir_all(&directory).unwrap();
         directory

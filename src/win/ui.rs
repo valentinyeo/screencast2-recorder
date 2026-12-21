@@ -14,8 +14,8 @@ use windows::Win32::Graphics::Gdi::{
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    EnableWindow, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT,
-    RegisterHotKey, UnregisterHotKey,
+    EnableWindow, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, RegisterHotKey,
+    UnregisterHotKey,
 };
 use windows::Win32::UI::Shell::{
     NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW,
@@ -30,10 +30,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
     MF_SEPARATOR, MF_STRING, MSG, PostMessageW, PostQuitMessage, RegisterClassExW, SW_HIDE,
     SW_SHOW, SendMessageW, SetForegroundWindow, SetTimer, SetWindowDisplayAffinity,
     SetWindowLongPtrW, ShowWindow, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu,
-    TranslateMessage, WDA_EXCLUDEFROMCAPTURE, WM_APP, WM_CLOSE, WM_COMMAND, WM_CONTEXTMENU,
-    WM_DESTROY, WM_HOTKEY, WM_LBUTTONUP, WM_NULL, WM_RBUTTONUP, WM_SETICON, WM_SETFONT,
-    WM_SETTEXT, WM_TIMER, WNDCLASSEXW, WS_CAPTION, WS_CHILD, WS_EX_TOPMOST, WS_MINIMIZEBOX,
-    WS_OVERLAPPED, WS_SYSMENU, WS_TABSTOP, WS_VISIBLE, WINDOW_EX_STYLE, WINDOW_STYLE,
+    TranslateMessage, WDA_EXCLUDEFROMCAPTURE, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP, WM_CLOSE,
+    WM_COMMAND, WM_CONTEXTMENU, WM_DESTROY, WM_HOTKEY, WM_LBUTTONUP, WM_NULL, WM_RBUTTONUP,
+    WM_SETFONT, WM_SETICON, WM_SETTEXT, WM_TIMER, WNDCLASSEXW, WS_CAPTION, WS_CHILD, WS_EX_TOPMOST,
+    WS_MINIMIZEBOX, WS_OVERLAPPED, WS_SYSMENU, WS_TABSTOP, WS_VISIBLE,
 };
 use windows::core::{BOOL, PCWSTR, w};
 
@@ -141,9 +141,14 @@ struct UiState {
 }
 
 pub fn run_gui() -> Result<(), String> {
-    let instance_mutex =
-        unsafe { CreateMutexW(None, false, w!("Global\\VideoRecorder_Screencast2_SingleInstance")) }
-            .map_err(|error| format!("CreateMutexW: {error}"))?;
+    let instance_mutex = unsafe {
+        CreateMutexW(
+            None,
+            false,
+            w!("Global\\VideoRecorder_Screencast2_SingleInstance"),
+        )
+    }
+    .map_err(|error| format!("CreateMutexW: {error}"))?;
     if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
         return Ok(());
     }
@@ -841,47 +846,48 @@ fn start_recording(
         }
     };
 
-    let (frame_source, config_display_index, captured_window): (Box<dyn FrameSource>, usize, Option<HWND>) =
-        match target {
-            RecordTarget::FullScreen => {
-                let capturer = match display_index {
-                    Some(index) => {
-                        let display = state
-                            .displays
-                            .get(index)
-                            .or_else(|| state.displays.first())
-                            .cloned()
-                            .ok_or_else(|| "no display available".to_string())?;
-                        DesktopCapturer::open(&display)?
-                    }
-                    None => DesktopCapturer::open_at_cursor()?,
-                };
-                let source: Box<dyn FrameSource> = Box::new(capturer);
-                (source, display_index.unwrap_or(0), None)
-            }
-            RecordTarget::ActiveWindow => {
-                let target_hwnd = match window_hwnd {
-                    Some(hwnd) => hwnd,
-                    None => {
-                        let foreground = unsafe { GetForegroundWindow() };
-                        if foreground.0.is_null() || foreground == state.hwnd {
-                            return Err(
-                                "no active window to record (focus a target window first)".into()
-                            );
-                        }
-                        foreground
-                    }
-                };
-                if target_hwnd.0.is_null() || target_hwnd == state.hwnd {
-                    return Err(
-                        "no active window to record (focus a target window first)".into(),
-                    );
+    let (frame_source, config_display_index, captured_window): (
+        Box<dyn FrameSource>,
+        usize,
+        Option<HWND>,
+    ) = match target {
+        RecordTarget::FullScreen => {
+            let capturer = match display_index {
+                Some(index) => {
+                    let display = state
+                        .displays
+                        .get(index)
+                        .or_else(|| state.displays.first())
+                        .cloned()
+                        .ok_or_else(|| "no display available".to_string())?;
+                    DesktopCapturer::open(&display)?
                 }
-                let capturer = DesktopCapturer::open_window(target_hwnd)?;
-                let source: Box<dyn FrameSource> = Box::new(capturer);
-                (source, 0, Some(target_hwnd))
+                None => DesktopCapturer::open_at_cursor()?,
+            };
+            let source: Box<dyn FrameSource> = Box::new(capturer);
+            (source, display_index.unwrap_or(0), None)
+        }
+        RecordTarget::ActiveWindow => {
+            let target_hwnd = match window_hwnd {
+                Some(hwnd) => hwnd,
+                None => {
+                    let foreground = unsafe { GetForegroundWindow() };
+                    if foreground.0.is_null() || foreground == state.hwnd {
+                        return Err(
+                            "no active window to record (focus a target window first)".into()
+                        );
+                    }
+                    foreground
+                }
+            };
+            if target_hwnd.0.is_null() || target_hwnd == state.hwnd {
+                return Err("no active window to record (focus a target window first)".into());
             }
-        };
+            let capturer = DesktopCapturer::open_window(target_hwnd)?;
+            let source: Box<dyn FrameSource> = Box::new(capturer);
+            (source, 0, Some(target_hwnd))
+        }
+    };
     let dimensions = frame_source.dimensions();
     let audio_source: Option<Box<dyn AudioSource>> = if audio.has_any() {
         Some(Box::new(WasapiAudioSource::open(audio)?) as Box<dyn AudioSource>)
@@ -1028,9 +1034,11 @@ fn dispatch_menu_command(state: &mut UiState, command: u32) {
             ScreenshotKind::WorkArea,
             DeliveryMode::UploadToScreencast2,
         ),
-        MENU_SHOT_UPLOAD_REGION => {
-            handle_screenshot(state, ScreenshotKind::Region, DeliveryMode::UploadToScreencast2)
-        }
+        MENU_SHOT_UPLOAD_REGION => handle_screenshot(
+            state,
+            ScreenshotKind::Region,
+            DeliveryMode::UploadToScreencast2,
+        ),
         MENU_SHOT_UPLOAD_WINDOW => handle_screenshot(
             state,
             ScreenshotKind::ActiveWindow,
@@ -1060,12 +1068,18 @@ fn dispatch_menu_command(state: &mut UiState, command: u32) {
             DeliveryMode::UploadToScreencast2,
             None,
         ),
-        MENU_REC_LOCAL_FULL => {
-            handle_record(state, RecordTarget::FullScreen, DeliveryMode::LocalOnly, None)
-        }
-        MENU_REC_LOCAL_WINDOW => {
-            handle_record(state, RecordTarget::ActiveWindow, DeliveryMode::LocalOnly, None)
-        }
+        MENU_REC_LOCAL_FULL => handle_record(
+            state,
+            RecordTarget::FullScreen,
+            DeliveryMode::LocalOnly,
+            None,
+        ),
+        MENU_REC_LOCAL_WINDOW => handle_record(
+            state,
+            RecordTarget::ActiveWindow,
+            DeliveryMode::LocalOnly,
+            None,
+        ),
         MENU_DISCARD => discard_recording(state),
         MENU_RESTART => restart_recording(state),
         MENU_TOGGLE_SYSTEM => toggle_system_audio(state),
@@ -1080,7 +1094,8 @@ fn dispatch_menu_command(state: &mut UiState, command: u32) {
         }
         MENU_OPEN_SETTINGS => super::open_in_notepad(&AppConfig::config_path()),
         MENU_QUIT => {
-            let _ = unsafe { PostMessageW(Some(state.hwnd), WM_EXIT_REQUEST, WPARAM(0), LPARAM(0)) };
+            let _ =
+                unsafe { PostMessageW(Some(state.hwnd), WM_EXIT_REQUEST, WPARAM(0), LPARAM(0)) };
         }
         _ => {}
     }
@@ -1209,12 +1224,7 @@ fn show_tray_menu(hwnd: HWND) {
     append_item(menu, mic_flags, MENU_TOGGLE_MIC, "Microphone");
     append_separator(menu);
 
-    append_item(
-        menu,
-        MF_STRING,
-        MENU_TOGGLE_BAR,
-        "Show/Hide Control Bar",
-    );
+    append_item(menu, MF_STRING, MENU_TOGGLE_BAR, "Show/Hide Control Bar");
     append_item(menu, MF_STRING, MENU_OPEN_VIDEOS, "Open Recordings Folder");
     append_item(
         menu,

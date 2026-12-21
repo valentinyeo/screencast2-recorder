@@ -2,8 +2,7 @@ use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
 
 const ID_LEN: usize = 5;
-const ID_ALPHABET: &[u8; 62] =
-    b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+const ID_ALPHABET: &[u8; 62] = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UploadResponse {
@@ -136,10 +135,7 @@ pub fn endpoint_for_screenshot(api_base_url: &str) -> String {
 }
 
 pub fn endpoint_for_video(api_base_url: &str) -> String {
-    format!(
-        "{}/api/upload",
-        api_base_url.trim().trim_end_matches('/')
-    )
+    format!("{}/api/upload", api_base_url.trim().trim_end_matches('/'))
 }
 
 pub fn screenshot_edit_url(url: &str) -> String {
@@ -250,7 +246,10 @@ impl<'a> JsonParser<'a> {
             self.pos += 5;
             Ok(false)
         } else {
-            Err(format!("malformed JSON: expected bool at byte {}", self.pos))
+            Err(format!(
+                "malformed JSON: expected bool at byte {}",
+                self.pos
+            ))
         }
     }
 
@@ -402,8 +401,12 @@ impl<'a> JsonParser<'a> {
             }
             Some(byte) if byte == b'-' || byte.is_ascii_digit() => {
                 while let Some(byte) = self.peek() {
-                    if byte == b'-' || byte == b'+' || byte == b'.' || byte == b'e'
-                        || byte == b'E' || byte.is_ascii_digit()
+                    if byte == b'-'
+                        || byte == b'+'
+                        || byte == b'.'
+                        || byte == b'e'
+                        || byte == b'E'
+                        || byte.is_ascii_digit()
                     {
                         self.pos += 1;
                     } else {
