@@ -260,6 +260,9 @@ pub fn save_png_wic(image: &CapturedImage, path: &Path) -> Result<(), String> {
             .map_err(|error| format!("WIC create frame: {error}"))?;
         let frame = frame.ok_or_else(|| "WIC frame was not created".to_string())?;
         frame
+            .Initialize(options.as_ref())
+            .map_err(|error| format!("WIC frame initialize: {error}"))?;
+        frame
             .SetSize(image.width, image.height)
             .map_err(|error| format!("WIC frame size: {error}"))?;
         frame
