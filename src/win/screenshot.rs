@@ -145,7 +145,7 @@ pub fn select_region_overlay() -> Result<Option<(i32, i32, u32, u32)>, String> {
         .into();
     let cursor = unsafe { LoadCursorW(None, IDC_CROSS) }
         .map_err(|error| format!("LoadCursorW crosshair failed: {error}"))?;
-    let class_name = super::to_wide_null("VideoRecorderRegionOverlay");
+    let class_name = super::to_wide_null("Screencast2RecorderRegionOverlay");
     let window_class = WNDCLASSEXW {
         cbSize: size_of::<WNDCLASSEXW>() as u32,
         style: CS_HREDRAW | CS_VREDRAW,

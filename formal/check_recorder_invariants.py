@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exhaustive formal invariant checker for the video-recorder state machines.
+"""Exhaustive formal invariant checker for the Screencast2 Recorder state machines.
 
 Pure Python 3 standard library. No third-party modules, no Rust toolchain.
 

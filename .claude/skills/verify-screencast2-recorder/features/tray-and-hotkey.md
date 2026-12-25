@@ -12,11 +12,11 @@ Control screen recording and screenshots from a floating bar, the Windows taskba
 - **12 global hotkeys** via `RegisterHotKey` from `HOTKEY_SPECS` in `src/domain.rs`: 6 under `Ctrl+Alt` deliver to Screencast2 upload, 6 under `Ctrl+Shift+Alt` deliver privately to local disk (+ clipboard for screenshots) and never upload.
 - **Discard** (`discard_recording` in `src/win/ui.rs`) stops the encoder, deletes the in-progress output file, and never uploads. **Restart** stops, deletes, and immediately starts a new recording with the same target and delivery mode.
 - Self-exclusion from capture with `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)` so the bar does not appear in recordings; start/stop chimes in `src/win/sound.rs`.
-- Single-instance mutex (`Global\VideoRecorder_Screencast2_SingleInstance`) prevents duplicate tray icons.
+- Single-instance mutex (`Global\Screencast2Recorder_SingleInstance`) prevents duplicate tray icons.
 
 ## How to get to it (user POV)
 
-1. Launch `video-recorder.exe` with no arguments; the tray icon appears (the floating bar starts hidden until toggled or shown via menu). Left-click the tray icon to show/hide the floating bar; right-click for the full menu.
+1. Launch `screencast2-recorder.exe` with no arguments; the tray icon appears (the floating bar starts hidden until toggled or shown via menu). Left-click the tray icon to show/hide the floating bar; right-click for the full menu.
 2. Click **Record Local** / **Record Upload** in the floating bar, or pick any recording/screenshot item from the tray menu.
 3. Use the global hotkeys anywhere in Windows:
 
@@ -43,7 +43,7 @@ Control screen recording and screenshots from a floating bar, the Windows taskba
 - GitHub Actions `windows-latest` is non-interactive, so CI cannot click the tray icon or press a global hotkey. CI proves the GUI compiles and links (`cargo build --release`, `cargo clippy --all-targets -- -D warnings`, `cargo test --all-targets`), exercises the recording pipeline through the three headless MP4 E2E cases, exercises WIC PNG encoding via `--verify-png`, and checks binary size `< 2 MB` in `.github/workflows/ci.yml`.
 - Unit tests in `src/domain.rs` assert there are exactly 12 unique hotkey combinations, 6 upload and 6 local, with `Ctrl+Alt` vs `Ctrl+Shift+Alt` modifier sets and no `LocalOnly` hotkey allowed to upload.
 - On a real Windows 11 desktop, drive it manually:
-  1. Launch `video-recorder.exe`; confirm the Screencast2 tray icon appears and the floating bar toggles on left-click.
+  1. Launch `screencast2-recorder.exe`; confirm the Screencast2 tray icon appears and the floating bar toggles on left-click.
   2. Right-click for the full menu and confirm all listed items, check states for Computer Audio/Microphone, and **Settings (config.toml)** opens `%LOCALAPPDATA%\screencast2-go\config.toml` in Notepad.
   3. Press each of the 12 shortcuts and confirm the delivery mode: upload hotkeys copy a Screencast2 URL and open the browser; local hotkeys save files under `Videos\Screencast2` or `Pictures\Screenshots` and screenshots also copy to clipboard.
   4. Start a recording, apply **Restart Recording**, then **Discard Recording (Delete)** and confirm no `.mp4` remains.

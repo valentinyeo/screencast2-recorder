@@ -17,7 +17,7 @@ Record the user's live Windows 11 display or active window, or the built-in synt
 
 ## How to get to it (user POV)
 
-1. Double-click `video-recorder.exe`; the Screencast2 tray icon appears. Left-click it to toggle the floating control bar (`src/win/ui.rs`).
+1. Double-click `screencast2-recorder.exe`; the Screencast2 tray icon appears. Left-click it to toggle the floating control bar (`src/win/ui.rs`).
 2. Choose the display from the dropdown (defaults to the primary display, index `0`).
 3. Click **Record Local** (private save, never uploaded) or **Record Upload** (Screencast2 upload), or use a recording hotkey: `Ctrl+Alt+R` full screen upload, `Ctrl+Alt+T` active window upload, `Ctrl+Shift+Alt+R` full screen local, `Ctrl+Shift+Alt+Y` active window local.
 4. Stop with the same hotkey (or bar button) to finalize. Local recordings open in Explorer under `Videos\Screencast2\`; uploads copy/open the Screencast2 URL.
@@ -26,13 +26,13 @@ Record the user's live Windows 11 display or active window, or the built-in synt
 For an automated check, run from PowerShell on Windows:
 
 ```powershell
-.\video-recorder.exe --list-displays
-.\video-recorder.exe --headless --test-pattern --duration 2 --no-system-audio --no-mic --verify --out target\e2e-silent.mp4 --log-file target\e2e-silent.log
+.\screencast2-recorder.exe --list-displays
+.\screencast2-recorder.exe --headless --test-pattern --duration 2 --no-system-audio --no-mic --verify --out target\e2e-silent.mp4 --log-file target\e2e-silent.log
 ```
 
 ## Driving it with windows-latest CI / Windows 11
 
-- CI job `windows-build-and-verify` in `.github/workflows/ci.yml` runs `cargo build --release`, asserts `target/release/video-recorder.exe` is `<= 2097152` bytes (`< 2 MB`), then runs the three headless MP4 cases (silent, system audio, system audio + mic) with `Start-Process -Wait -PassThru`, followed by the `Verify Windows WIC PNG screenshot encoding` step.
+- CI job `windows-build-and-verify` in `.github/workflows/ci.yml` runs `cargo build --release`, asserts `target/release/screencast2-recorder.exe` is `<= 2097152` bytes (`< 2 MB`), then runs the three headless MP4 cases (silent, system audio, system audio + mic) with `Start-Process -Wait -PassThru`, followed by the `Verify Windows WIC PNG screenshot encoding` step.
 - MP4 assertions: process `ExitCode -eq 0`, output exists with `Length -gt 1024`, log contains `VERIFY_OK`.
 - On Windows 11 with a real desktop, omit `--test-pattern` and optionally pass `--display <index>`; confirm the MP4 plays and the log contains `VERIFY_OK` when `--verify` is supplied. Also verify local vs upload delivery from the GUI and tray menu.
 - Test-pattern recording uses `SyntheticFrameSource` in `src/pipeline.rs` (640x360) so it works without an interactive desktop.

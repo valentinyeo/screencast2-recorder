@@ -69,11 +69,11 @@ jobs:
       - name: Check binary footprint (< 2 MB)
         shell: pwsh
         run: |
-          $exe = Get-Item "target/release/video-recorder.exe"
+          $exe = Get-Item "target/release/screencast2-recorder.exe"
           $bytes = $exe.Length
           $kb = [math]::Round($bytes / 1024.0, 1)
           $mb = [math]::Round($bytes / (1024.0 * 1024.0), 3)
-          Write-Host "video-recorder.exe size: $bytes bytes ($kb KB, $mb MB)"
+          Write-Host "screencast2-recorder.exe size: $bytes bytes ($kb KB, $mb MB)"
           if ($bytes -gt 2097152) {
             Write-Error "Binary too large: $bytes bytes exceeds 2097152 bytes (2 MB)"
             exit 1
@@ -84,7 +84,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $exe = "target/release/video-recorder.exe"
+          $exe = "target/release/screencast2-recorder.exe"
           $cases = @(
             @{
               Name = "silent"
@@ -142,7 +142,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $proc = Start-Process -FilePath "target/release/video-recorder.exe" -ArgumentList @("--verify-png", "target/e2e-shot.png", "--log-file", "target/e2e-shot.log") -Wait -PassThru
+          $proc = Start-Process -FilePath "target/release/screencast2-recorder.exe" -ArgumentList @("--verify-png", "target/e2e-shot.png", "--log-file", "target/e2e-shot.log") -Wait -PassThru
           if (Test-Path "target/e2e-shot.log") {
             Write-Host "--- log: target/e2e-shot.log ---"
             Get-Content "target/e2e-shot.log" | ForEach-Object { Write-Host $_ }
@@ -175,7 +175,7 @@ jobs:
         with:
           name: windows-build-verification
           path: |
-            target/release/video-recorder.exe
+            target/release/screencast2-recorder.exe
             target/e2e-*.log
           if-no-files-found: error
 
@@ -214,13 +214,13 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item "target/release/video-recorder.exe" "dist/video-recorder.exe" -Force
-          Compress-Archive -Path "dist/video-recorder.exe", "README.md" -DestinationPath "dist/video-recorder-windows-x64.zip" -Force
-          $exeHash = (Get-FileHash "dist/video-recorder.exe" -Algorithm SHA256).Hash.ToLower()
-          $zipHash = (Get-FileHash "dist/video-recorder-windows-x64.zip" -Algorithm SHA256).Hash.ToLower()
+          Copy-Item "target/release/screencast2-recorder.exe" "dist/screencast2-recorder.exe" -Force
+          Compress-Archive -Path "dist/screencast2-recorder.exe", "README.md" -DestinationPath "dist/screencast2-recorder-windows-x64.zip" -Force
+          $exeHash = (Get-FileHash "dist/screencast2-recorder.exe" -Algorithm SHA256).Hash.ToLower()
+          $zipHash = (Get-FileHash "dist/screencast2-recorder-windows-x64.zip" -Algorithm SHA256).Hash.ToLower()
           $lines = @(
-            "$exeHash  video-recorder.exe",
-            "$zipHash  video-recorder-windows-x64.zip"
+            "$exeHash  screencast2-recorder.exe",
+            "$zipHash  screencast2-recorder-windows-x64.zip"
           )
           Set-Content -Path "dist/SHA256SUMS.txt" -Value $lines -Encoding ascii
           Write-Host "Staged artifacts for $env:TAG ($env:VERSION):"
@@ -231,8 +231,8 @@ jobs:
         with:
           name: release-${{ env.TAG }}
           path: |
-            dist/video-recorder.exe
-            dist/video-recorder-windows-x64.zip
+            dist/screencast2-recorder.exe
+            dist/screencast2-recorder-windows-x64.zip
             dist/SHA256SUMS.txt
           if-no-files-found: error
 
@@ -245,8 +245,8 @@ jobs:
           $tag = $env:TAG
           $repo = "${{ github.repository }}"
           $files = @(
-            "dist/video-recorder.exe",
-            "dist/video-recorder-windows-x64.zip",
+            "dist/screencast2-recorder.exe",
+            "dist/screencast2-recorder-windows-x64.zip",
             "dist/SHA256SUMS.txt"
           )
           gh release view $tag --repo $repo *> $null
@@ -256,6 +256,6 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } else {
             Write-Host "Creating release $tag"
-            gh release create $tag @files --title "video-recorder $tag" --notes "Automated Windows release $tag" --repo $repo
+            gh release create $tag @files --title "Screencast2 Recorder $tag" --notes "Automated Windows release $tag" --repo $repo
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
