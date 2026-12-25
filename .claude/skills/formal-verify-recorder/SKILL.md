@@ -1,9 +1,9 @@
 ---
 name: formal-verify-recorder
-description: Model-check the Windows video recorder's RecorderState lifecycle (including LocalOnly privacy and Discard) and AudioMixer clock, buffer, silence-gap, and overflow invariants using the pure Python 3 BFS checker formal/check_recorder_invariants.py. Use when changing src/domain.rs, src/mixer.rs, or src/pipeline.rs, when reviewing formal verification evidence, or when interpreting a formal checker failure.
+description: Model-check the Windows Screencast2 Recorder's RecorderState lifecycle (including LocalOnly privacy and Discard) and AudioMixer clock, buffer, silence-gap, and overflow invariants using the pure Python 3 BFS checker formal/check_recorder_invariants.py. Use when changing src/domain.rs, src/mixer.rs, or src/pipeline.rs, when reviewing formal verification evidence, or when interpreting a formal checker failure.
 ---
 
-# Formal Verification: Video Recorder
+# Formal Verification: Screencast2 Recorder
 
 Exhaustive bounded model checking for the recorder's core state machine and audio mixer, implemented as a pure Python 3 stdlib BFS checker. No cargo, no third-party Python packages, and no local Rust builds on the shared VPS.
 

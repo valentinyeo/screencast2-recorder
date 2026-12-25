@@ -89,7 +89,7 @@ fn run(logger: &mut Logger) -> Result<(), String> {
         }
         CliAction::Version => {
             let version = env!("CARGO_PKG_VERSION");
-            println!("video-recorder {version}");
+            println!("screencast2-recorder {version}");
             Ok(())
         }
         CliAction::Gui => launch_gui(logger),
@@ -112,7 +112,7 @@ fn launch_gui(_logger: &mut Logger) -> Result<(), String> {
 
 #[cfg(not(windows))]
 fn launch_gui(logger: &mut Logger) -> Result<(), String> {
-    logger.info("Video Recorder: the Windows GUI is not available in this build.");
+    logger.info("Screencast2 Recorder: the Windows GUI is not available in this build.");
     Ok(())
 }
 
@@ -333,11 +333,11 @@ fn print_headless_summary(args: &HeadlessArgs, logger: &mut Logger) {
 fn print_help() {
     let version = env!("CARGO_PKG_VERSION");
     println!(
-        "video-recorder {version}\n\
+        "screencast2-recorder {version}\n\
          \n\
          Usage:\n\
-           video-recorder                     launch the Windows GUI\n\
-           video-recorder --headless [options] run a timed capture\n\
+           screencast2-recorder                     launch the Windows GUI\n\
+           screencast2-recorder --headless [options] run a timed capture\n\
          \n\
          Options:\n\
            --headless            run without a window\n\

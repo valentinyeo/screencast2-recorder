@@ -19,7 +19,7 @@ Capture all four Screencast2 screenshot modes through WIC PNG encoding, and deli
 
 ## How to get to it (user POV)
 
-1. Launch `video-recorder.exe`; left-click the tray icon to toggle the floating bar, or right-click for the full Screencast2 menu.
+1. Launch `screencast2-recorder.exe`; left-click the tray icon to toggle the floating bar, or right-click for the full Screencast2 menu.
 2. Pick a screenshot entry from the menu or press one of the screenshot hotkeys:
    - `Ctrl+Alt+S` Full screen upload, `Ctrl+Alt+D` Screen without taskbar (work area) upload, `Ctrl+Alt+A` Region (drag selection) upload, `Ctrl+Alt+W` Active window upload.
    - `Ctrl+Shift+Alt+S/D/A/W` do the same four modes privately to disk + clipboard, never uploaded.
@@ -29,7 +29,7 @@ Capture all four Screencast2 screenshot modes through WIC PNG encoding, and deli
 For a headless PNG check on Windows PowerShell:
 
 ```powershell
-Start-Process -FilePath "target/release/video-recorder.exe" -ArgumentList @(
+Start-Process -FilePath "target/release/screencast2-recorder.exe" -ArgumentList @(
   "--verify-png", "target/e2e-shot.png", "--log-file", "target/e2e-shot.log"
 ) -Wait -PassThru
 Get-Content target\e2e-shot.log
@@ -39,7 +39,7 @@ Get-Item target\e2e-shot.png | Select-Object Length
 ## Driving it with windows-latest CI / Windows 11
 
 - CI job `windows-build-and-verify` in `.github/workflows/ci.yml` runs the `Verify Windows WIC PNG screenshot encoding` step after the three MP4 E2E cases:
-  - `Start-Process -FilePath "target/release/video-recorder.exe" -ArgumentList @("--verify-png", "target/e2e-shot.png", "--log-file", "target/e2e-shot.log") -Wait -PassThru`
+  - `Start-Process -FilePath "target/release/screencast2-recorder.exe" -ArgumentList @("--verify-png", "target/e2e-shot.png", "--log-file", "target/e2e-shot.log") -Wait -PassThru`
   - Prints `target/e2e-shot.log`, asserts exit code `0`, asserts `target/e2e-shot.png` exists with `Length -gt 256`, and asserts the log contains `VERIFY_PNG_OK`.
   - `target/e2e-*.log` (including `target/e2e-shot.log`) is uploaded in the `windows-build-verification` artifact.
 - CI cannot click the tray menu or press global hotkeys on a non-interactive runner, and it must not upload to the live Screencast2 service. It proves compilation/linking, clippy, unit tests (`src/domain.rs`, `src/config.rs`, `src/upload_proto.rs`, `src/cli.rs`), and real Windows WIC PNG encoding through `--verify-png`.

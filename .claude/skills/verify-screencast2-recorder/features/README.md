@@ -1,6 +1,6 @@
-# Video Recorder Feature Map
+# Screencast2 Recorder Feature Map
 
-User-facing map of the Windows 11 Screencast2-parity screen recorder. Every feature is driven through the shipped `video-recorder.exe` on GitHub Actions `windows-latest` or a real Windows 11 desktop; never build Rust locally on the shared VPS.
+User-facing map of the Windows 11 Screencast2-parity screen recorder. Every feature is driven through the shipped `screencast2-recorder.exe` on GitHub Actions `windows-latest` or a real Windows 11 desktop; never build Rust locally on the shared VPS.
 
 ## Sub-features
 
@@ -11,17 +11,17 @@ User-facing map of the Windows 11 Screencast2-parity screen recorder. Every feat
 
 ## How to get to it (user POV)
 
-1. Download `video-recorder.exe` from the CI artifact or GitHub Release.
+1. Download `screencast2-recorder.exe` from the CI artifact or GitHub Release.
 2. Double-click to run; it sits in the Windows taskbar tray with the Screencast2 icon. Left-click toggles the floating bar, right-click opens the full menu (screenshots, recordings, Discard/Restart, audio toggles, folders, Screencast2 Admin, settings, quit).
 3. Uploads reuse `%LOCALAPPDATA%\screencast2-go\config.toml` (`upload_secret` under `[cloudflare]`, default `api_base_url = "https://screencast2.com"`).
 4. Private local recordings land in `Videos\Screencast2\SC2-YYYYMMDD-HHMMSS.mp4`; private local screenshots land in `Pictures\Screenshots\SC2-YYYYMMDD-HHMMSS.png` plus clipboard.
-5. For scripted checks use `video-recorder.exe --headless --test-pattern --verify` or `--verify-png <path>` with the flags documented in `src/cli.rs`.
+5. For scripted checks use `screencast2-recorder.exe --headless --test-pattern --verify` or `--verify-png <path>` with the flags documented in `src/cli.rs`.
 
 ## Driving it with windows-latest CI / Windows 11
 
 - CI workflow `.github/workflows/ci.yml` runs four E2E cases on `windows-latest`: three headless MP4 cases (silent, system audio, system audio + mic) asserting `VERIFY_OK` and MP4 size `> 1024` bytes, then `Verify Windows WIC PNG screenshot encoding` (`--verify-png`, `VERIFY_PNG_OK`, PNG size `> 256` bytes). It also checks binary size `< 2 MB`.
-- On Windows 11, run the same `Start-Process -FilePath "target/release/video-recorder.exe" -ArgumentList @(...) -Wait -PassThru` commands from `.claude/skills/verify-video-recorder/SKILL.md`.
-- Start with `video-recorder.exe --version`, `--help`, and `--list-displays`.
+- On Windows 11, run the same `Start-Process -FilePath "target/release/screencast2-recorder.exe" -ArgumentList @(...) -Wait -PassThru` commands from `.claude/skills/verify-screencast2-recorder/SKILL.md`.
+- Start with `screencast2-recorder.exe --version`, `--help`, and `--list-displays`.
 
 ## Gotchas
 

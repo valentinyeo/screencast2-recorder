@@ -1,10 +1,10 @@
-# Video Recorder
+# Screencast2 Recorder
 
 A Windows 11 screen recorder and screenshot tool with Screencast2 parity. Records video, takes screenshots in four modes, and either uploads to Screencast2 or saves privately on your PC.
 
 ## Quickstart (Windows 11)
 
-1. Download `video-recorder.exe` from the GitHub Releases page on this repo and double-click it.
+1. Download `screencast2-recorder.exe` (or `screencast2-recorder-windows-x64.zip`) from the [GitHub Releases page](https://github.com/valentinyeo/screencast2-recorder/releases) and double-click it.
 2. It sits in your Windows taskbar tray with the Screencast2 icon. **Left-click** the tray icon to show or hide the floating bar; **right-click** it to open the full menu (screenshots, recordings, Discard/Restart, audio toggles, folders, Screencast2 Admin, settings, quit).
 3. Screencast2 uploads reuse your existing Screencast2 Go config at `%LOCALAPPDATA%\screencast2-go\config.toml`. If `upload_secret` is already set there, uploads work with no extra setup. Use the tray menu's **Settings (config.toml)** to edit it.
 

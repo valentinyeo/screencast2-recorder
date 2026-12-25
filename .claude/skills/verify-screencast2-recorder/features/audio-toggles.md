@@ -14,7 +14,7 @@ Optionally record computer audio and/or microphone audio alongside video. Toggle
 
 ## How to get to it (user POV)
 
-1. Launch `video-recorder.exe`; left-click the tray icon to toggle the floating bar or right-click for the tray menu.
+1. Launch `screencast2-recorder.exe`; left-click the tray icon to toggle the floating bar or right-click for the tray menu.
 2. Check **Computer audio** and/or **Microphone** in the bar (or toggle them in the tray menu). Changes save to `config.toml` and are shown with checkmarks in the menu.
 3. Click **Record Local** / **Record Upload** or use a recording hotkey (`Ctrl+Alt+R`, `Ctrl+Alt+T`, `Ctrl+Shift+Alt+R`, `Ctrl+Shift+Alt+Y`); stop to finalize the `.mp4` with the selected audio tracks.
 
@@ -22,10 +22,10 @@ From the CLI/headless path:
 
 ```powershell
 # Computer audio only
-.\video-recorder.exe --headless --test-pattern --duration 2 --system-audio --no-mic --verify --out target\e2e-system.mp4 --log-file target\e2e-system.log
+.\screencast2-recorder.exe --headless --test-pattern --duration 2 --system-audio --no-mic --verify --out target\e2e-system.mp4 --log-file target\e2e-system.log
 
 # Computer audio + microphone
-.\video-recorder.exe --headless --test-pattern --duration 2 --system-audio --mic --verify --out target\e2e-both.mp4 --log-file target\e2e-both.log
+.\screencast2-recorder.exe --headless --test-pattern --duration 2 --system-audio --mic --verify --out target\e2e-both.mp4 --log-file target\e2e-both.log
 ```
 
 ## Driving it with windows-latest CI / Windows 11

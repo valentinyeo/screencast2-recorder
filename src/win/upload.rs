@@ -152,7 +152,7 @@ fn upload_once(
 
     let session = WinHttpHandle(unsafe {
         WinHttpOpen(
-            w!("VideoRecorder/0.1"),
+            w!("Screencast2Recorder/0.1"),
             WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
             PCWSTR::null(),
             PCWSTR::null(),

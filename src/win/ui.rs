@@ -54,7 +54,7 @@ use crate::upload_proto::{self, VideoUploadMetadata};
 
 const WINDOW_WIDTH: i32 = 410;
 const WINDOW_HEIGHT: i32 = 154;
-const CLASS_NAME: &str = "VideoRecorderControlBar";
+const CLASS_NAME: &str = "Screencast2RecorderControlBar";
 const TRAY_ICON_ID: u32 = 1;
 const TRAY_CALLBACK: u32 = WM_APP + 1;
 const WM_THEME_CHANGED: u32 = WM_APP + 2;
@@ -92,8 +92,8 @@ const MENU_OPEN_ADMIN: u32 = 2154;
 const MENU_OPEN_SETTINGS: u32 = 2155;
 const MENU_QUIT: u32 = 2156;
 
-const READY_TIP: &str = "Video Recorder - Ready";
-const UPLOADING_TIP: &str = "Video Recorder - Uploading...";
+const READY_TIP: &str = "Screencast2 Recorder - Ready";
+const UPLOADING_TIP: &str = "Screencast2 Recorder - Uploading...";
 const READY_HINT: &str = "Ready  |  Ctrl+Shift+Alt+R local  |  Ctrl+Alt+R upload";
 const HOTKEYS_BUSY_HINT: &str = "Hotkeys busy (retrying every 2s): close Screencast2-Go";
 
@@ -147,7 +147,7 @@ pub fn run_gui() -> Result<(), String> {
         CreateMutexW(
             None,
             false,
-            w!("Global\\VideoRecorder_Screencast2_SingleInstance"),
+            w!("Global\\Screencast2Recorder_SingleInstance"),
         )
     }
     .map_err(|error| format!("CreateMutexW: {error}"))?;
@@ -188,7 +188,7 @@ pub fn run_gui() -> Result<(), String> {
     }
 
     let (x, y) = initial_position(&displays);
-    let title = super::to_wide_null("Video Recorder");
+    let title = super::to_wide_null("Screencast2 Recorder");
     let hwnd = unsafe {
         CreateWindowExW(
             WS_EX_TOPMOST,
@@ -558,8 +558,8 @@ fn register_hotkeys(state: &mut UiState) {
 
 fn recording_tip(delivery: DeliveryMode) -> &'static str {
     match delivery {
-        DeliveryMode::LocalOnly => "Video Recorder - Recording (Local)",
-        DeliveryMode::UploadToScreencast2 => "Video Recorder - Recording (Upload)",
+        DeliveryMode::LocalOnly => "Screencast2 Recorder - Recording (Local)",
+        DeliveryMode::UploadToScreencast2 => "Screencast2 Recorder - Recording (Upload)",
     }
 }
 
